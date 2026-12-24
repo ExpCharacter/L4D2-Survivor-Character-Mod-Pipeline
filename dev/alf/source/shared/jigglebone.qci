@@ -1,0 +1,849 @@
+// Silver Palace Alf (Zoey) — 53 Locked-Length JiggleBones (all +Z aligned, flags == 0x0031)
+
+$jigglebone "alf_skirt_00_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.28
+		pitch_stiffness 96.0
+		pitch_damping 11.2
+		yaw_stiffness 96.0
+		yaw_damping 11.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}
+
+$jigglebone "alf_skirt_01_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.28
+		pitch_stiffness 96.0
+		pitch_damping 11.2
+		yaw_stiffness 96.0
+		yaw_damping 11.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}
+
+$jigglebone "alf_skirt_02_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.28
+		pitch_stiffness 96.0
+		pitch_damping 11.2
+		yaw_stiffness 96.0
+		yaw_damping 11.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}
+
+$jigglebone "alf_skirt_03_root"
+{
+	is_flexible
+	{
+		length 7.37
+		tip_mass 0.80
+		pitch_stiffness 62.0
+		pitch_damping 8.6
+		yaw_stiffness 62.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_skirt_03_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.50
+		pitch_stiffness 72.0
+		pitch_damping 9.2
+		yaw_stiffness 72.0
+		yaw_damping 9.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_skirt_04_root"
+{
+	is_flexible
+	{
+		length 10.00
+		tip_mass 0.80
+		pitch_stiffness 62.0
+		pitch_damping 8.6
+		yaw_stiffness 62.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_skirt_04_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.80
+		pitch_stiffness 48.0
+		pitch_damping 7.4
+		yaw_stiffness 48.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+
+$jigglebone "alf_skirt_05_root"
+{
+	is_flexible
+	{
+		length 6.96
+		tip_mass 0.80
+		pitch_stiffness 62.0
+		pitch_damping 8.6
+		yaw_stiffness 62.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_skirt_05_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.80
+		pitch_stiffness 48.0
+		pitch_damping 7.4
+		yaw_stiffness 48.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+
+$jigglebone "alf_skirt_06_root"
+{
+	is_flexible
+	{
+		length 10.00
+		tip_mass 0.80
+		pitch_stiffness 62.0
+		pitch_damping 8.6
+		yaw_stiffness 62.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_skirt_06_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.80
+		pitch_stiffness 48.0
+		pitch_damping 7.4
+		yaw_stiffness 48.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+
+$jigglebone "alf_skirt_07_root"
+{
+	is_flexible
+	{
+		length 7.37
+		tip_mass 0.80
+		pitch_stiffness 62.0
+		pitch_damping 8.6
+		yaw_stiffness 62.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_skirt_07_hem"
+{
+	is_flexible
+	{
+		length 4.69
+		tip_mass 0.50
+		pitch_stiffness 72.0
+		pitch_damping 9.2
+		yaw_stiffness 72.0
+		yaw_damping 9.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_skirt_08_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.28
+		pitch_stiffness 96.0
+		pitch_damping 11.2
+		yaw_stiffness 96.0
+		yaw_damping 11.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}
+
+$jigglebone "alf_skirt_09_hem"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 0.28
+		pitch_stiffness 96.0
+		pitch_damping 11.2
+		yaw_stiffness 96.0
+		yaw_damping 11.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}
+
+$jigglebone "alf_ribbon_l_0"
+{
+	is_flexible
+	{
+		length 9.50
+		tip_mass 1.40
+		pitch_stiffness 72.0
+		pitch_damping 8.6
+		yaw_stiffness 72.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_ribbon_l_1"
+{
+	is_flexible
+	{
+		length 7.14
+		tip_mass 1.80
+		pitch_stiffness 55.0
+		pitch_damping 7.2
+		yaw_stiffness 55.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 24.0
+	}
+}
+
+$jigglebone "alf_ribbon_r_0"
+{
+	is_flexible
+	{
+		length 9.50
+		tip_mass 1.40
+		pitch_stiffness 72.0
+		pitch_damping 8.6
+		yaw_stiffness 72.0
+		yaw_damping 8.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_ribbon_r_1"
+{
+	is_flexible
+	{
+		length 7.14
+		tip_mass 1.80
+		pitch_stiffness 55.0
+		pitch_damping 7.2
+		yaw_stiffness 55.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 24.0
+	}
+}
+
+$jigglebone "alf_hback_m_0"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 0.80
+		pitch_stiffness 86.0
+		pitch_damping 9.6
+		yaw_stiffness 86.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_hback_m_1"
+{
+	is_flexible
+	{
+		length 4.75
+		tip_mass 1.00
+		pitch_stiffness 64.0
+		pitch_damping 7.6
+		yaw_stiffness 64.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_hback_l_0"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 0.80
+		pitch_stiffness 86.0
+		pitch_damping 9.6
+		yaw_stiffness 86.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_hback_l_1"
+{
+	is_flexible
+	{
+		length 4.75
+		tip_mass 1.00
+		pitch_stiffness 64.0
+		pitch_damping 7.6
+		yaw_stiffness 64.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_hback_r_0"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 0.80
+		pitch_stiffness 86.0
+		pitch_damping 9.6
+		yaw_stiffness 86.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_hback_r_1"
+{
+	is_flexible
+	{
+		length 4.75
+		tip_mass 1.00
+		pitch_stiffness 64.0
+		pitch_damping 7.6
+		yaw_stiffness 64.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_hbside_l_0"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 0.80
+		pitch_stiffness 86.0
+		pitch_damping 9.6
+		yaw_stiffness 86.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_hbside_l_1"
+{
+	is_flexible
+	{
+		length 4.75
+		tip_mass 1.00
+		pitch_stiffness 64.0
+		pitch_damping 7.6
+		yaw_stiffness 64.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_hbside_r_0"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 0.80
+		pitch_stiffness 86.0
+		pitch_damping 9.6
+		yaw_stiffness 86.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_hbside_r_1"
+{
+	is_flexible
+	{
+		length 4.75
+		tip_mass 1.00
+		pitch_stiffness 64.0
+		pitch_damping 7.6
+		yaw_stiffness 64.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_hside_l_0"
+{
+	is_flexible
+	{
+		length 3.20
+		tip_mass 0.80
+		pitch_stiffness 96.0
+		pitch_damping 10.6
+		yaw_stiffness 96.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_hside_l_1"
+{
+	is_flexible
+	{
+		length 4.38
+		tip_mass 0.90
+		pitch_stiffness 72.0
+		pitch_damping 8.4
+		yaw_stiffness 72.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_hside_r_0"
+{
+	is_flexible
+	{
+		length 3.20
+		tip_mass 0.80
+		pitch_stiffness 96.0
+		pitch_damping 10.6
+		yaw_stiffness 96.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_hside_r_1"
+{
+	is_flexible
+	{
+		length 4.38
+		tip_mass 0.90
+		pitch_stiffness 72.0
+		pitch_damping 8.4
+		yaw_stiffness 72.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_hsidedn_l_0"
+{
+	is_flexible
+	{
+		length 3.20
+		tip_mass 0.80
+		pitch_stiffness 96.0
+		pitch_damping 10.6
+		yaw_stiffness 96.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_hsidedn_l_1"
+{
+	is_flexible
+	{
+		length 4.38
+		tip_mass 0.90
+		pitch_stiffness 72.0
+		pitch_damping 8.4
+		yaw_stiffness 72.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_hsidedn_r_0"
+{
+	is_flexible
+	{
+		length 3.20
+		tip_mass 0.80
+		pitch_stiffness 96.0
+		pitch_damping 10.6
+		yaw_stiffness 96.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_hsidedn_r_1"
+{
+	is_flexible
+	{
+		length 4.38
+		tip_mass 0.90
+		pitch_stiffness 72.0
+		pitch_damping 8.4
+		yaw_stiffness 72.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_pigtail_l_0"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 0.70
+		pitch_stiffness 72.0
+		pitch_damping 11.5
+		yaw_stiffness 72.0
+		yaw_damping 11.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_pigtail_l_1"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.80
+		pitch_stiffness 58.0
+		pitch_damping 9.8
+		yaw_stiffness 58.0
+		yaw_damping 9.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_pigtail_r_0"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 0.70
+		pitch_stiffness 72.0
+		pitch_damping 11.5
+		yaw_stiffness 72.0
+		yaw_damping 11.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+
+$jigglebone "alf_pigtail_r_1"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.80
+		pitch_stiffness 58.0
+		pitch_damping 9.8
+		yaw_stiffness 58.0
+		yaw_damping 9.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+
+$jigglebone "alf_hfront_l"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.60
+		pitch_stiffness 82.0
+		pitch_damping 12.8
+		yaw_stiffness 82.0
+		yaw_damping 12.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+
+$jigglebone "alf_hfront_r"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.60
+		pitch_stiffness 82.0
+		pitch_damping 12.8
+		yaw_stiffness 82.0
+		yaw_damping 12.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+
+$jigglebone "alf_ahoge_0"
+{
+	is_flexible
+	{
+		length 5.60
+		tip_mass 0.50
+		pitch_stiffness 76.0
+		pitch_damping 11.5
+		yaw_stiffness 76.0
+		yaw_damping 11.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_ahoge_1"
+{
+	is_flexible
+	{
+		length 5.40
+		tip_mass 0.50
+		pitch_stiffness 58.0
+		pitch_damping 9.6
+		yaw_stiffness 58.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 22.0
+	}
+}
+
+$jigglebone "alf_tail_01"
+{
+	is_flexible
+	{
+		length 6.04
+		tip_mass 0.50
+		pitch_stiffness 108.0
+		pitch_damping 11.5
+		yaw_stiffness 108.0
+		yaw_damping 11.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 11.0
+	}
+}
+
+$jigglebone "alf_tail_02"
+{
+	is_flexible
+	{
+		length 7.35
+		tip_mass 0.60
+		pitch_stiffness 84.0
+		pitch_damping 9.4
+		yaw_stiffness 84.0
+		yaw_damping 9.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+
+$jigglebone "alf_tail_03"
+{
+	is_flexible
+	{
+		length 6.45
+		tip_mass 0.70
+		pitch_stiffness 66.0
+		pitch_damping 7.8
+		yaw_stiffness 66.0
+		yaw_damping 7.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 19.0
+	}
+}
+
+$jigglebone "alf_tail_04"
+{
+	is_flexible
+	{
+		length 5.52
+		tip_mass 0.80
+		pitch_stiffness 54.0
+		pitch_damping 6.8
+		yaw_stiffness 54.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 24.0
+	}
+}
+
+$jigglebone "alf_bow_l"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.60
+		pitch_stiffness 80.0
+		pitch_damping 12.6
+		yaw_stiffness 80.0
+		yaw_damping 12.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+
+$jigglebone "alf_bow_r"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 0.60
+		pitch_stiffness 80.0
+		pitch_damping 12.6
+		yaw_stiffness 80.0
+		yaw_damping 12.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+
+$jigglebone "alf_pendant_r"
+{
+	is_flexible
+	{
+		length 3.80
+		tip_mass 1.50
+		pitch_stiffness 88.0
+		pitch_damping 9.8
+		yaw_stiffness 88.0
+		yaw_damping 9.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+
+$jigglebone "alf_chain_r"
+{
+	is_flexible
+	{
+		length 4.58
+		tip_mass 1.50
+		pitch_stiffness 88.0
+		pitch_damping 9.8
+		yaw_stiffness 88.0
+		yaw_damping 9.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}

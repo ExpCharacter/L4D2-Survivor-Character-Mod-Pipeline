@@ -1,0 +1,767 @@
+// Tushan Xiaoyu (Orig) Zoey — 57 JiggleBones (Source 1 +Z aligned, zero pitch_constraint)
+// - R3 Dual-Layer Breast (4 bones): xy0_breast_l/r_base [0x0071] -> xy0_breast_l/r_tip [0x0031]
+// - Remaining 53 bones [0x0031 length-locked]: 7 Skirt + 5 FoxTail + 4 Ear + 10 HairTail + 4 SideBell + 5 Bangs + 6 Sleeve + 8 WaistRib + 4 ChestRib
+
+$jigglebone "xy0_skirt_3" {
+    is_flexible {
+        length 8.50
+        tip_mass 2.20
+        pitch_stiffness 66.00
+        pitch_damping 7.40
+        yaw_stiffness 66.00
+        yaw_damping 7.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_skirt_4" {
+    is_flexible {
+        length 8.50
+        tip_mass 2.20
+        pitch_stiffness 66.00
+        pitch_damping 7.40
+        yaw_stiffness 66.00
+        yaw_damping 7.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_skirt_5" {
+    is_flexible {
+        length 8.50
+        tip_mass 2.20
+        pitch_stiffness 66.00
+        pitch_damping 7.40
+        yaw_stiffness 66.00
+        yaw_damping 7.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_skirt_hem_0" {
+    is_flexible {
+        length 5.34
+        tip_mass 0.60
+        pitch_stiffness 185.00
+        pitch_damping 15.00
+        yaw_stiffness 185.00
+        yaw_damping 15.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 9.00
+    }
+}
+$jigglebone "xy0_skirt_hem_1" {
+    is_flexible {
+        length 5.17
+        tip_mass 0.60
+        pitch_stiffness 185.00
+        pitch_damping 15.00
+        yaw_stiffness 185.00
+        yaw_damping 15.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 9.00
+    }
+}
+$jigglebone "xy0_skirt_hem_2" {
+    is_flexible {
+        length 6.89
+        tip_mass 0.60
+        pitch_stiffness 185.00
+        pitch_damping 15.00
+        yaw_stiffness 185.00
+        yaw_damping 15.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 9.00
+    }
+}
+$jigglebone "xy0_skirt_hem_7" {
+    is_flexible {
+        length 5.33
+        tip_mass 0.60
+        pitch_stiffness 185.00
+        pitch_damping 15.00
+        yaw_stiffness 185.00
+        yaw_damping 15.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 9.00
+    }
+}
+$jigglebone "xy0_foxtail_0" {
+    is_flexible {
+        length 5.23
+        tip_mass 2.00
+        pitch_stiffness 68.00
+        pitch_damping 7.80
+        yaw_stiffness 68.00
+        yaw_damping 7.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_foxtail_1" {
+    is_flexible {
+        length 5.23
+        tip_mass 2.20
+        pitch_stiffness 58.00
+        pitch_damping 7.00
+        yaw_stiffness 58.00
+        yaw_damping 7.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 19.00
+    }
+}
+$jigglebone "xy0_foxtail_2" {
+    is_flexible {
+        length 7.87
+        tip_mass 2.50
+        pitch_stiffness 50.00
+        pitch_damping 6.20
+        yaw_stiffness 50.00
+        yaw_damping 6.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 22.00
+    }
+}
+$jigglebone "xy0_foxtail_3" {
+    is_flexible {
+        length 5.17
+        tip_mass 2.80
+        pitch_stiffness 42.00
+        pitch_damping 5.60
+        yaw_stiffness 42.00
+        yaw_damping 5.60
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 25.00
+    }
+}
+$jigglebone "xy0_foxtail_4" {
+    is_flexible {
+        length 5.27
+        tip_mass 3.00
+        pitch_stiffness 36.00
+        pitch_damping 5.00
+        yaw_stiffness 36.00
+        yaw_damping 5.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 28.00
+    }
+}
+$jigglebone "xy0_ear_l_0" {
+    is_flexible {
+        length 2.60
+        tip_mass 1.00
+        pitch_stiffness 135.00
+        pitch_damping 11.20
+        yaw_stiffness 135.00
+        yaw_damping 11.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 14.00
+    }
+}
+$jigglebone "xy0_ear_l_1" {
+    is_flexible {
+        length 2.80
+        tip_mass 1.00
+        pitch_stiffness 95.00
+        pitch_damping 8.50
+        yaw_stiffness 95.00
+        yaw_damping 8.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}
+$jigglebone "xy0_ear_r_0" {
+    is_flexible {
+        length 2.60
+        tip_mass 1.00
+        pitch_stiffness 135.00
+        pitch_damping 11.20
+        yaw_stiffness 135.00
+        yaw_damping 11.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 14.00
+    }
+}
+$jigglebone "xy0_ear_r_1" {
+    is_flexible {
+        length 2.80
+        tip_mass 1.00
+        pitch_stiffness 95.00
+        pitch_damping 8.50
+        yaw_stiffness 95.00
+        yaw_damping 8.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}
+$jigglebone "xy0_hairtail_l_0" {
+    is_flexible {
+        length 4.70
+        tip_mass 6.00
+        pitch_stiffness 42.00
+        pitch_damping 6.80
+        yaw_stiffness 42.00
+        yaw_damping 6.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_hairtail_l_1" {
+    is_flexible {
+        length 4.62
+        tip_mass 6.40
+        pitch_stiffness 37.00
+        pitch_damping 6.10
+        yaw_stiffness 37.00
+        yaw_damping 6.10
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 22.00
+    }
+}
+$jigglebone "xy0_hairtail_l_2" {
+    is_flexible {
+        length 5.16
+        tip_mass 6.80
+        pitch_stiffness 32.00
+        pitch_damping 5.40
+        yaw_stiffness 32.00
+        yaw_damping 5.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 25.00
+    }
+}
+$jigglebone "xy0_hairtail_l_3" {
+    is_flexible {
+        length 6.42
+        tip_mass 7.20
+        pitch_stiffness 28.00
+        pitch_damping 4.80
+        yaw_stiffness 28.00
+        yaw_damping 4.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 29.00
+    }
+}
+$jigglebone "xy0_hairtail_l_4" {
+    is_flexible {
+        length 6.49
+        tip_mass 7.50
+        pitch_stiffness 24.00
+        pitch_damping 4.20
+        yaw_stiffness 24.00
+        yaw_damping 4.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 32.00
+    }
+}
+$jigglebone "xy0_hairtail_r_0" {
+    is_flexible {
+        length 4.70
+        tip_mass 6.00
+        pitch_stiffness 42.00
+        pitch_damping 6.80
+        yaw_stiffness 42.00
+        yaw_damping 6.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_hairtail_r_1" {
+    is_flexible {
+        length 4.62
+        tip_mass 6.40
+        pitch_stiffness 37.00
+        pitch_damping 6.10
+        yaw_stiffness 37.00
+        yaw_damping 6.10
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 22.00
+    }
+}
+$jigglebone "xy0_hairtail_r_2" {
+    is_flexible {
+        length 5.16
+        tip_mass 6.80
+        pitch_stiffness 32.00
+        pitch_damping 5.40
+        yaw_stiffness 32.00
+        yaw_damping 5.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 25.00
+    }
+}
+$jigglebone "xy0_hairtail_r_3" {
+    is_flexible {
+        length 6.42
+        tip_mass 7.20
+        pitch_stiffness 28.00
+        pitch_damping 4.80
+        yaw_stiffness 28.00
+        yaw_damping 4.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 29.00
+    }
+}
+$jigglebone "xy0_hairtail_r_4" {
+    is_flexible {
+        length 6.49
+        tip_mass 7.50
+        pitch_stiffness 24.00
+        pitch_damping 4.20
+        yaw_stiffness 24.00
+        yaw_damping 4.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 32.00
+    }
+}
+$jigglebone "xy0_sidebell_l_0" {
+    is_flexible {
+        length 5.20
+        tip_mass 1.50
+        pitch_stiffness 72.00
+        pitch_damping 7.20
+        yaw_stiffness 72.00
+        yaw_damping 7.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_sidebell_l_1" {
+    is_flexible {
+        length 6.20
+        tip_mass 1.50
+        pitch_stiffness 58.00
+        pitch_damping 6.20
+        yaw_stiffness 58.00
+        yaw_damping 6.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_sidebell_r_0" {
+    is_flexible {
+        length 5.20
+        tip_mass 1.50
+        pitch_stiffness 72.00
+        pitch_damping 7.20
+        yaw_stiffness 72.00
+        yaw_damping 7.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_sidebell_r_1" {
+    is_flexible {
+        length 6.20
+        tip_mass 1.50
+        pitch_stiffness 58.00
+        pitch_damping 6.20
+        yaw_stiffness 58.00
+        yaw_damping 6.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_bang_m" {
+    is_flexible {
+        length 3.81
+        tip_mass 1.00
+        pitch_stiffness 185.00
+        pitch_damping 16.00
+        yaw_stiffness 185.00
+        yaw_damping 16.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 11.00
+    }
+}
+$jigglebone "xy0_bang_f_l" {
+    is_flexible {
+        length 6.20
+        tip_mass 1.00
+        pitch_stiffness 160.00
+        pitch_damping 14.50
+        yaw_stiffness 160.00
+        yaw_damping 14.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 13.00
+    }
+}
+$jigglebone "xy0_bang_f_r" {
+    is_flexible {
+        length 6.20
+        tip_mass 1.00
+        pitch_stiffness 160.00
+        pitch_damping 14.50
+        yaw_stiffness 160.00
+        yaw_damping 14.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 13.00
+    }
+}
+$jigglebone "xy0_bang_s_l" {
+    is_flexible {
+        length 6.60
+        tip_mass 1.00
+        pitch_stiffness 145.00
+        pitch_damping 13.00
+        yaw_stiffness 145.00
+        yaw_damping 13.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_bang_s_r" {
+    is_flexible {
+        length 6.60
+        tip_mass 1.00
+        pitch_stiffness 145.00
+        pitch_damping 13.00
+        yaw_stiffness 145.00
+        yaw_damping 13.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_sleeve_l_0" {
+    is_flexible {
+        length 7.57
+        tip_mass 2.00
+        pitch_stiffness 72.00
+        pitch_damping 7.50
+        yaw_stiffness 72.00
+        yaw_damping 7.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_sleeve_l_1" {
+    is_flexible {
+        length 6.17
+        tip_mass 2.80
+        pitch_stiffness 56.00
+        pitch_damping 6.50
+        yaw_stiffness 56.00
+        yaw_damping 6.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}
+$jigglebone "xy0_sleeve_l_2" {
+    is_flexible {
+        length 8.50
+        tip_mass 3.50
+        pitch_stiffness 44.00
+        pitch_damping 5.50
+        yaw_stiffness 44.00
+        yaw_damping 5.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_sleeve_r_0" {
+    is_flexible {
+        length 7.57
+        tip_mass 2.00
+        pitch_stiffness 72.00
+        pitch_damping 7.50
+        yaw_stiffness 72.00
+        yaw_damping 7.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_sleeve_r_1" {
+    is_flexible {
+        length 6.17
+        tip_mass 2.80
+        pitch_stiffness 56.00
+        pitch_damping 6.50
+        yaw_stiffness 56.00
+        yaw_damping 6.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}
+$jigglebone "xy0_sleeve_r_2" {
+    is_flexible {
+        length 8.50
+        tip_mass 3.50
+        pitch_stiffness 44.00
+        pitch_damping 5.50
+        yaw_stiffness 44.00
+        yaw_damping 5.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_waistrib_l_0" {
+    is_flexible {
+        length 12.01
+        tip_mass 3.50
+        pitch_stiffness 58.00
+        pitch_damping 6.80
+        yaw_stiffness 58.00
+        yaw_damping 6.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_waistrib_l_1" {
+    is_flexible {
+        length 13.19
+        tip_mass 4.20
+        pitch_stiffness 46.00
+        pitch_damping 5.80
+        yaw_stiffness 46.00
+        yaw_damping 5.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 21.00
+    }
+}
+$jigglebone "xy0_waistrib_l_2" {
+    is_flexible {
+        length 10.76
+        tip_mass 4.80
+        pitch_stiffness 36.00
+        pitch_damping 5.00
+        yaw_stiffness 36.00
+        yaw_damping 5.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 26.00
+    }
+}
+$jigglebone "xy0_waistrib_l_3" {
+    is_flexible {
+        length 7.50
+        tip_mass 5.50
+        pitch_stiffness 28.00
+        pitch_damping 4.40
+        yaw_stiffness 28.00
+        yaw_damping 4.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 30.00
+    }
+}
+$jigglebone "xy0_waistrib_r_0" {
+    is_flexible {
+        length 12.01
+        tip_mass 3.50
+        pitch_stiffness 58.00
+        pitch_damping 6.80
+        yaw_stiffness 58.00
+        yaw_damping 6.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_waistrib_r_1" {
+    is_flexible {
+        length 13.19
+        tip_mass 4.20
+        pitch_stiffness 46.00
+        pitch_damping 5.80
+        yaw_stiffness 46.00
+        yaw_damping 5.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 21.00
+    }
+}
+$jigglebone "xy0_waistrib_r_2" {
+    is_flexible {
+        length 10.76
+        tip_mass 4.80
+        pitch_stiffness 36.00
+        pitch_damping 5.00
+        yaw_stiffness 36.00
+        yaw_damping 5.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 26.00
+    }
+}
+$jigglebone "xy0_waistrib_r_3" {
+    is_flexible {
+        length 7.50
+        tip_mass 5.50
+        pitch_stiffness 28.00
+        pitch_damping 4.40
+        yaw_stiffness 28.00
+        yaw_damping 4.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 30.00
+    }
+}
+$jigglebone "xy0_chestrib_l_0" {
+    is_flexible {
+        length 6.24
+        tip_mass 1.80
+        pitch_stiffness 72.00
+        pitch_damping 7.40
+        yaw_stiffness 72.00
+        yaw_damping 7.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_chestrib_l_1" {
+    is_flexible {
+        length 6.39
+        tip_mass 2.20
+        pitch_stiffness 52.00
+        pitch_damping 5.80
+        yaw_stiffness 52.00
+        yaw_damping 5.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_chestrib_r_0" {
+    is_flexible {
+        length 6.24
+        tip_mass 1.80
+        pitch_stiffness 72.00
+        pitch_damping 7.40
+        yaw_stiffness 72.00
+        yaw_damping 7.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 16.00
+    }
+}
+$jigglebone "xy0_chestrib_r_1" {
+    is_flexible {
+        length 6.39
+        tip_mass 2.20
+        pitch_stiffness 52.00
+        pitch_damping 5.80
+        yaw_stiffness 52.00
+        yaw_damping 5.80
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_breast_l_base" {
+    is_flexible {
+        length 4.80
+        tip_mass 1.20
+        pitch_stiffness 76.00
+        pitch_damping 3.40
+        yaw_stiffness 76.00
+        yaw_damping 3.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 15.00
+    }
+    has_base_spring {
+        base_mass 1.50
+        stiffness 145.00
+        damping 4.20
+        left_constraint -0.32 0.32
+        left_friction 0
+        up_constraint -0.45 0.45
+        up_friction 0
+        forward_constraint -0.10 0.28
+        forward_friction 0
+    }
+}
+$jigglebone "xy0_breast_l_tip" {
+    is_flexible {
+        length 3.64
+        tip_mass 1.20
+        pitch_stiffness 56.00
+        pitch_damping 2.90
+        yaw_stiffness 56.00
+        yaw_damping 2.90
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}
+$jigglebone "xy0_breast_r_base" {
+    is_flexible {
+        length 4.80
+        tip_mass 1.20
+        pitch_stiffness 76.00
+        pitch_damping 3.40
+        yaw_stiffness 76.00
+        yaw_damping 3.40
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 15.00
+    }
+    has_base_spring {
+        base_mass 1.50
+        stiffness 145.00
+        damping 4.20
+        left_constraint -0.32 0.32
+        left_friction 0
+        up_constraint -0.45 0.45
+        up_friction 0
+        forward_constraint -0.10 0.28
+        forward_friction 0
+    }
+}
+$jigglebone "xy0_breast_r_tip" {
+    is_flexible {
+        length 3.64
+        tip_mass 1.20
+        pitch_stiffness 56.00
+        pitch_damping 2.90
+        yaw_stiffness 56.00
+        yaw_damping 2.90
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 20.00
+    }
+}

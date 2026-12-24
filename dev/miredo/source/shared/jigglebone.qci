@@ -1,0 +1,721 @@
+// Miredo 48 lock-length CJiggleBones (flags == 0x0031, no pitch_constraint)
+$jigglebone "miredo_skirt_h0"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 1.5
+		pitch_stiffness 84.0
+		pitch_damping 10.6
+		yaw_stiffness 84.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "miredo_skirt_h1"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 1.5
+		pitch_stiffness 84.0
+		pitch_damping 10.6
+		yaw_stiffness 84.0
+		yaw_damping 10.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "miredo_skirt_h2"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 2.0
+		pitch_stiffness 78.0
+		pitch_damping 10.0
+		yaw_stiffness 78.0
+		yaw_damping 10.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 13.0
+	}
+}
+$jigglebone "miredo_skirt_h3"
+{
+	is_flexible
+	{
+		length 7.55
+		tip_mass 2.0
+		pitch_stiffness 78.0
+		pitch_damping 10.0
+		yaw_stiffness 78.0
+		yaw_damping 10.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 13.0
+	}
+}
+$jigglebone "miredo_skirt_h4"
+{
+	is_flexible
+	{
+		length 6.34
+		tip_mass 3.0
+		pitch_stiffness 52.0
+		pitch_damping 7.6
+		yaw_stiffness 52.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_skirt_h5"
+{
+	is_flexible
+	{
+		length 6.97
+		tip_mass 3.0
+		pitch_stiffness 52.0
+		pitch_damping 7.6
+		yaw_stiffness 52.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_skirt_h6"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 3.0
+		pitch_stiffness 52.0
+		pitch_damping 7.6
+		yaw_stiffness 52.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_skirt_h7"
+{
+	is_flexible
+	{
+		length 6.20
+		tip_mass 3.0
+		pitch_stiffness 52.0
+		pitch_damping 7.6
+		yaw_stiffness 52.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_backrib_l_1"
+{
+	is_flexible
+	{
+		length 6.80
+		tip_mass 4.0
+		pitch_stiffness 54.0
+		pitch_damping 7.6
+		yaw_stiffness 54.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_backrib_l_2"
+{
+	is_flexible
+	{
+		length 7.14
+		tip_mass 3.0
+		pitch_stiffness 38.0
+		pitch_damping 6.0
+		yaw_stiffness 38.0
+		yaw_damping 6.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_backrib_r_1"
+{
+	is_flexible
+	{
+		length 6.80
+		tip_mass 4.0
+		pitch_stiffness 54.0
+		pitch_damping 7.6
+		yaw_stiffness 54.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_backrib_r_2"
+{
+	is_flexible
+	{
+		length 7.14
+		tip_mass 3.0
+		pitch_stiffness 38.0
+		pitch_damping 6.0
+		yaw_stiffness 38.0
+		yaw_damping 6.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_tail_1"
+{
+	is_flexible
+	{
+		length 6.09
+		tip_mass 2.5
+		pitch_stiffness 86.0
+		pitch_damping 10.2
+		yaw_stiffness 86.0
+		yaw_damping 10.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "miredo_tail_2"
+{
+	is_flexible
+	{
+		length 7.50
+		tip_mass 2.2
+		pitch_stiffness 72.0
+		pitch_damping 8.8
+		yaw_stiffness 72.0
+		yaw_damping 8.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+$jigglebone "miredo_tail_3"
+{
+	is_flexible
+	{
+		length 7.50
+		tip_mass 2.0
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_tail_4"
+{
+	is_flexible
+	{
+		length 5.56
+		tip_mass 1.8
+		pitch_stiffness 48.0
+		pitch_damping 6.8
+		yaw_stiffness 48.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 24.0
+	}
+}
+$jigglebone "miredo_tail_5"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 1.5
+		pitch_stiffness 38.0
+		pitch_damping 5.8
+		yaw_stiffness 38.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_ear_l_1"
+{
+	is_flexible
+	{
+		length 4.20
+		tip_mass 0.8
+		pitch_stiffness 72.0
+		pitch_damping 9.6
+		yaw_stiffness 72.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 9.0
+	}
+}
+$jigglebone "miredo_ear_l_2"
+{
+	is_flexible
+	{
+		length 2.94
+		tip_mass 0.6
+		pitch_stiffness 60.0
+		pitch_damping 8.4
+		yaw_stiffness 60.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+$jigglebone "miredo_ear_r_1"
+{
+	is_flexible
+	{
+		length 4.20
+		tip_mass 0.8
+		pitch_stiffness 72.0
+		pitch_damping 9.6
+		yaw_stiffness 72.0
+		yaw_damping 9.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 9.0
+	}
+}
+$jigglebone "miredo_ear_r_2"
+{
+	is_flexible
+	{
+		length 2.94
+		tip_mass 0.6
+		pitch_stiffness 60.0
+		pitch_damping 8.4
+		yaw_stiffness 60.0
+		yaw_damping 8.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+$jigglebone "miredo_twintail_l_1"
+{
+	is_flexible
+	{
+		length 6.73
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_twintail_l_2"
+{
+	is_flexible
+	{
+		length 6.47
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_twintail_l_3"
+{
+	is_flexible
+	{
+		length 5.04
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_twintail_r_1"
+{
+	is_flexible
+	{
+		length 6.73
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_twintail_r_2"
+{
+	is_flexible
+	{
+		length 6.47
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_twintail_r_3"
+{
+	is_flexible
+	{
+		length 5.04
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_hairback_c_1"
+{
+	is_flexible
+	{
+		length 7.33
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hairback_c_2"
+{
+	is_flexible
+	{
+		length 7.09
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_hairback_c_3"
+{
+	is_flexible
+	{
+		length 5.96
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_hairback_l1_1"
+{
+	is_flexible
+	{
+		length 7.08
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hairback_l1_2"
+{
+	is_flexible
+	{
+		length 7.05
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_hairback_l1_3"
+{
+	is_flexible
+	{
+		length 5.59
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_hairback_r1_1"
+{
+	is_flexible
+	{
+		length 7.08
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hairback_r1_2"
+{
+	is_flexible
+	{
+		length 7.05
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_hairback_r1_3"
+{
+	is_flexible
+	{
+		length 5.59
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_hairback_l2_1"
+{
+	is_flexible
+	{
+		length 7.11
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hairback_l2_2"
+{
+	is_flexible
+	{
+		length 6.05
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_hairback_l2_3"
+{
+	is_flexible
+	{
+		length 5.04
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_hairback_r2_1"
+{
+	is_flexible
+	{
+		length 7.11
+		tip_mass 3.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hairback_r2_2"
+{
+	is_flexible
+	{
+		length 6.05
+		tip_mass 2.8
+		pitch_stiffness 42.0
+		pitch_damping 6.2
+		yaw_stiffness 42.0
+		yaw_damping 6.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 28.0
+	}
+}
+$jigglebone "miredo_hairback_r2_3"
+{
+	is_flexible
+	{
+		length 5.04
+		tip_mass 2.0
+		pitch_stiffness 30.0
+		pitch_damping 5.0
+		yaw_stiffness 30.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 38.0
+	}
+}
+$jigglebone "miredo_sidehair_l"
+{
+	is_flexible
+	{
+		length 4.00
+		tip_mass 2.0
+		pitch_stiffness 68.0
+		pitch_damping 9.0
+		yaw_stiffness 68.0
+		yaw_damping 9.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+$jigglebone "miredo_sidehair_r"
+{
+	is_flexible
+	{
+		length 4.00
+		tip_mass 2.0
+		pitch_stiffness 68.0
+		pitch_damping 9.0
+		yaw_stiffness 68.0
+		yaw_damping 9.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+$jigglebone "miredo_ahoge"
+{
+	is_flexible
+	{
+		length 2.80
+		tip_mass 0.5
+		pitch_stiffness 58.0
+		pitch_damping 7.6
+		yaw_stiffness 58.0
+		yaw_damping 7.6
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "miredo_hatrib_1"
+{
+	is_flexible
+	{
+		length 4.20
+		tip_mass 4.0
+		pitch_stiffness 52.0
+		pitch_damping 7.2
+		yaw_stiffness 52.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_hatrib_2"
+{
+	is_flexible
+	{
+		length 4.20
+		tip_mass 4.0
+		pitch_stiffness 52.0
+		pitch_damping 7.2
+		yaw_stiffness 52.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "miredo_bag"
+{
+	is_flexible
+	{
+		length 3.50
+		tip_mass 8.0
+		pitch_stiffness 64.0
+		pitch_damping 8.8
+		yaw_stiffness 64.0
+		yaw_damping 8.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 10.0
+	}
+}

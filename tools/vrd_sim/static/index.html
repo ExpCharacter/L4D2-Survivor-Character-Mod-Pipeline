@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>L4D2 VRD &amp; Jigglebone 实时飘动模拟器</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/vendor/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 顶部全局控制栏 -->
+  <header class="topbar">
+    <div class="topbar-group brand-group">
+      <div class="brand-badge">L4D2</div>
+      <span class="brand-title">VRD &amp; Jiggle 飘动模拟器</span>
+      <select id="modelSelect" class="ctrl-select" title="选择工作区已打包模型"></select>
+      <select id="vpkMdlSelect" class="ctrl-select hidden" title="切换当前 VPK 内的不同角色模型"></select>
+      <button id="btnOpenCustom" class="btn btn-subtle" title="打开电脑上任意 VPK / MDL 文件或拖拽上传">📂 打开外部模型</button>
+    </div>
+
+    <div class="topbar-group anim-group">
+      <select id="animSelect" class="ctrl-select anim-select" title="选择动作"></select>
+      <input id="animSearch" type="text" class="ctrl-input anim-search" placeholder="搜索 2322 动作..." list="allAnimsList" />
+      <datalist id="allAnimsList"></datalist>
+    </div>
+
+    <div class="topbar-group view-group">
+      <div class="seg-group" id="viewModeGroup" title="材质渲染模式">
+        <button class="seg-btn active" data-mode="textured">原版贴图</button>
+        <button class="seg-btn" data-mode="contrast">高对比</button>
+        <button class="seg-btn" data-mode="xray_skirt">透视裙摆</button>
+        <button class="seg-btn" data-mode="textured_xray">贴图透视</button>
+      </div>
+      <label class="chk-pill" title="显示骨骼与可点击 VRD/Jiggle 节点"><input type="checkbox" id="chkSkeleton" /> 骨架</label>
+      <label class="chk-pill" title="显示选中 Jigglebone 的 3D 限角圆锥"><input type="checkbox" id="chkCones" checked /> 限角锥</label>
+      <label class="chk-pill" title="启用 Source 地面 IK 求解"><input type="checkbox" id="chkIK" checked /> IK</label>
+      <label class="chk-pill" title="严格模拟游戏实机 NO_ALIGN（关闭自动四元数对齐以暴露反半球翻号）"><input type="checkbox" id="chkNoAlign" checked /> 实机NO_ALIGN</label>
+      <select id="simFpsSelect" class="ctrl-select compact" title="Jiggle 物理固定步长帧率">
+        <option value="60" selected>60 FPS</option>
+        <option value="120">120 FPS</option>
+        <option value="30">30 FPS</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- 主工作区：左侧 3D 视口 + 右侧调参面板 -->
+  <main class="workspace">
+    <section class="viewport-pane">
+      <div id="viewportContainer" class="viewport-canvas"></div>
+
+      <!-- 左上角实时诊断 HUD -->
+      <div class="hud-panel hud-top-left" id="hudStats">
+        <div class="hud-row">
+          <span class="hud-label">左/右大腿抬角</span>
+          <span class="hud-val" id="hudThighs">0.0° / 0.0°</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">选中VRD掀角</span>
+          <span class="hud-val accent" id="hudVrdLift">0.0°</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">VRD同半球状态</span>
+          <span class="hud-badge ok" id="hudVrdHealth">检测中</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">飘骨最大偏转</span>
+          <span class="hud-val" id="hudJiggleDefl">0.0°</span>
+        </div>
+        <div class="hud-row">
+          <span class="hud-label">移速 / 帧率</span>
+          <span class="hud-val muted" id="hudSpeedFps">0 in/s · 60 FPS</span>
+        </div>
+      </div>
+
+      <!-- 右上角快捷机位 & 透视调节 -->
+      <div class="hud-panel hud-top-right">
+        <div class="cam-btns">
+          <button class="btn-mini" data-cam="front">正面</button>
+          <button class="btn-mini" data-cam="front45">前45°</button>
+          <button class="btn-mini" data-cam="sideL">左侧</button>
+          <button class="btn-mini" data-cam="back">背面</button>
+          <button class="btn-mini" data-cam="skirtClose">裙特写</button>
+          <button class="btn-mini" data-cam="footClose">脚底</button>
+        </div>
+        <div class="opacity-row" id="skirtOpacityRow">
+          <span>裙透视</span>
+          <input type="range" id="rngSkirtOpacity" min="0.12" max="0.92" step="0.02" value="0.45" />
+          <span id="valSkirtOpacity">45%</span>
+        </div>
+        <div class="ab-row">
+          <button class="btn-mini" id="btnSaveA" title="将当前 VRD + Jiggle 存为快照 A">存A</button>
+          <button class="btn-mini" id="btnLoadA" title="切换到快照 A" disabled>切A</button>
+          <button class="btn-mini" id="btnSaveB" title="将当前 VRD + Jiggle 存为快照 B">存B</button>
+          <button class="btn-mini" id="btnLoadB" title="切换到快照 B" disabled>切B</button>
+          <button class="btn-mini warn" id="btnResetAll" title="恢复模型出厂原始 VRD 与 Jiggle 参数">恢复原厂</button>
+        </div>
+      </div>
+
+      <!-- 加载提示遮罩 -->
+      <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <div id="loadingText">正在加载模型...</div>
+      </div>
+
+      <!-- 底部播放时间轴 + 真实惯性冲击测试条 -->
+      <div class="transport-bar">
+        <div class="transport-row">
+          <button id="btnPlayPause" class="btn btn-primary compact">⏸ 暂停</button>
+          <button id="btnPrevFrame" class="btn btn-subtle compact" title="上一帧">◀</button>
+          <button id="btnNextFrame" class="btn btn-subtle compact" title="下一帧">▶</button>
+          <select id="playSpeedSelect" class="ctrl-select compact" title="动画播放倍速">
+            <option value="0.2">0.2x</option>
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+          <input type="range" id="timelineSlider" class="timeline-slider" min="0" max="1" step="0.01" value="0" />
+          <span id="frameLabel" class="frame-label">0 / 1</span>
+        </div>
+        <div class="transport-row inertia-row">
+          <div class="inline-slider">
+            <span>🏃 模拟移速</span>
+            <input type="range" id="rngMoveSpeed" min="-150" max="350" step="5" value="0" />
+            <span class="num-pill" id="valMoveSpeed">0 in/s</span>
+          </div>
+          <button id="btnBrake" class="btn btn-accent compact" title="模拟奔跑中瞬间急停刹车，观察裙摆向前甩动与回弹波浪">⚡ 一键急停</button>
+          <button id="btnSnapTurn" class="btn btn-subtle compact" title="模拟快速原地急转 180°，观察离心甩裙">🔄 急转180°</button>
+          <button id="btnShake" class="btn btn-subtle compact" title="给角色一个横向脉冲摇晃，测试回弹阻尼">〰️ 摇晃冲击</button>
+          <div class="inline-slider">
+            <span>🌬️ 测试微风</span>
+            <input type="range" id="rngWind" min="0" max="120" step="2" value="0" />
+            <span class="num-pill" id="valWind">0</span>
+          </div>
+          <button id="btnResetPhys" class="btn btn-subtle compact" title="重置所有飘骨速度与实体朝向">重置物理</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧调参主面板 -->
+    <aside class="inspector-pane">
+      <nav class="main-tabs">
+        <button class="tab-btn active" data-tab="vrd">VRD 裙摆掀开</button>
+        <button class="tab-btn" data-tab="jiggle">Jiggle 物理飘动</button>
+        <button class="tab-btn" data-tab="io">导入 / 导出</button>
+      </nav>
+
+      <!-- ==================== TAB 1: VRD ==================== -->
+      <div class="tab-content active" id="tab-vrd">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">作用目标（裙摆 VRD）</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <label class="chk-inline" title="调整左侧裙骨时自动同步镜像右侧对应裙骨">
+                <input type="checkbox" id="chkVrdMirror" checked /> 左右对称
+              </label>
+              <button class="btn-mini warn" id="btnVrdRestoreScope" title="将当前作用目标恢复为模型原厂 VRD">恢复原VRD</button>
+            </div>
+          </div>
+          <div class="chip-row" id="vrdScopeChips">
+            <button class="chip active" data-scope="all_skirt">全部裙摆</button>
+            <button class="chip" data-scope="front">前片</button>
+            <button class="chip" data-scope="side">侧片</button>
+            <button class="chip" data-scope="back">后片</button>
+            <button class="chip" data-scope="single">仅当前单骨</button>
+          </div>
+          <div class="bone-picker-row">
+            <label>当前预览/精调骨：</label>
+            <select id="vrdBoneSelect" class="ctrl-select grow"></select>
+          </div>
+          <div class="vrd-audit-strip" id="vrdAuditStrip"></div>
+        </div>
+
+        <!-- 实时大腿前抬 -> 裙骨掀开响应曲线图 -->
+        <div class="card curve-card">
+          <div class="card-header">
+            <span class="card-title">实时掀开响应曲线（0°→130° 大腿前抬）</span>
+            <span class="card-hint" id="curveBoneHint">—</span>
+          </div>
+          <canvas id="vrdCurveCanvas" width="380" height="128"></canvas>
+        </div>
+
+        <!-- VRD 调参子模式切换 -->
+        <div class="sub-tabs" id="vrdSubTabs">
+          <button class="sub-tab active" data-sub="scale">⚡ 原厂无损微调</button>
+          <button class="sub-tab" data-sub="manuka">✨ Manuka 重构配方</button>
+          <button class="sub-tab" data-sub="triggers">🔧 Trigger 精调</button>
+        </div>
+
+        <!-- 子模式 1（默认）: 现有原厂 VRD 无损微调 -->
+        <div class="sub-panel active" id="vrd-sub-scale">
+          <div class="card">
+            <div class="hint-box">
+              <b>无损保原厂曲线</b>：100% 保留模型原有 Trigger 数量与方位，在其基础上连续缩放/加减掀角与容差，拖动绝不跳变！（图中灰虚线=原厂，蓝线=当前）
+            </div>
+            <div class="slider-list">
+              <div class="s-row">
+                <label>掀开幅度倍率 <small>(按比例增减)</small></label>
+                <input type="range" id="scLift" min="0" max="2.2" step="0.02" value="1.0" />
+                <span class="s-val" id="valScLift">1.00x</span>
+              </div>
+              <div class="s-row">
+                <label>整体掀角偏置 <small>(非零锚整体±度)</small></label>
+                <input type="range" id="scBias" min="-30" max="35" step="1" value="0" />
+                <span class="s-val" id="valScBias">0°</span>
+              </div>
+              <div class="s-row">
+                <label>跑步区微调 <small>(25°~65° 分段±度)</small></label>
+                <input type="range" id="scRunBias" min="-25" max="30" step="1" value="0" />
+                <span class="s-val" id="valScRunBias">0°</span>
+              </div>
+              <div class="s-row">
+                <label>下蹲区微调 <small>(65°~105° 分段±度)</small></label>
+                <input type="range" id="scCrouchBias" min="-30" max="35" step="1" value="0" />
+                <span class="s-val" id="valScCrouchBias">0°</span>
+              </div>
+              <div class="s-row">
+                <label>高蹲区微调 <small>(105°~135° 分段±度)</small></label>
+                <input type="range" id="scHighBias" min="-30" max="35" step="1" value="0" />
+                <span class="s-val" id="valScHighBias">0°</span>
+              </div>
+              <div class="s-row">
+                <label>容差缩放倍率 <small>(拉宽更丝滑)</small></label>
+                <input type="range" id="scTol" min="0.4" max="2.2" step="0.02" value="1.0" />
+                <span class="s-val" id="valScTol">1.00x</span>
+              </div>
+              <div class="s-row">
+                <label>根部外撑位移倍率</label>
+                <input type="range" id="scPos" min="0" max="2.5" step="0.05" value="1.0" />
+                <span class="s-val" id="valScPos">1.00x</span>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-subtle" id="btnResetScale">重置微调参数</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 子模式 2: Manuka 宽容差一键重构 -->
+        <div class="sub-panel" id="vrd-sub-manuka">
+          <div class="card">
+            <div class="preset-row">
+              <button class="btn-mini accent" data-vrd-preset="manuka_90">Manuka 90°宽容差</button>
+              <button class="btn-mini" data-vrd-preset="high_crouch">防手枪蹲130°强化</button>
+              <button class="btn-mini" data-vrd-preset="gentle">克制自然版</button>
+            </div>
+            <div class="slider-list">
+              <div class="s-row">
+                <label>容差 Tolerance <small>(越宽越丝滑线性)</small></label>
+                <input type="range" id="mkTol" min="48" max="115" step="1" value="90" />
+                <span class="s-val" id="valMkTol">90°</span>
+              </div>
+              <div class="s-row">
+                <label>跑步 45° 掀角 <small>(中段过渡防陡冲)</small></label>
+                <input type="range" id="mkLift45" min="0" max="65" step="1" value="30" />
+                <span class="s-val" id="valMkLift45">30°</span>
+              </div>
+              <div class="s-row">
+                <label>前抬 90° 掀角 <small>(步枪蹲核心)</small></label>
+                <input type="range" id="mkLift90" min="0" max="90" step="1" value="60" />
+                <span class="s-val" id="valMkLift90">60°</span>
+              </div>
+              <div class="s-row">
+                <label>分膝蹲掀角 <small>(前抬90°+外展30°)</small></label>
+                <input type="range" id="mkLiftAbd" min="0" max="90" step="1" value="56" />
+                <span class="s-val" id="valMkLiftAbd">56°</span>
+              </div>
+              <div class="s-row">
+                <label>极限蹲 125° 掀角 <small>(防手枪蹲饱和)</small></label>
+                <input type="range" id="mkLift125" min="0" max="105" step="1" value="76" />
+                <span class="s-val" id="valMkLift125">76°</span>
+              </div>
+              <div class="s-row">
+                <label>后摆 -30° 掀角 <small>(前片建议0°防乱翘)</small></label>
+                <input type="range" id="mkBackLift" min="-15" max="45" step="1" value="0" />
+                <span class="s-val" id="valMkBackLift">0°</span>
+              </div>
+              <div class="s-row">
+                <label>站立静止死区 <small>(压制站立微抖)</small></label>
+                <input type="range" id="mkDeadzone" min="0" max="24" step="1" value="0" />
+                <span class="s-val" id="valMkDeadzone">0°</span>
+              </div>
+              <div class="s-row">
+                <label>外掀轴方位微调 <small>(偏内/偏外掀)</small></label>
+                <input type="range" id="mkAxisTilt" min="-45" max="45" step="1" value="0" />
+                <span class="s-val" id="valMkAxisTilt">0°</span>
+              </div>
+              <div class="s-row">
+                <label>高蹲裙根微前撑 <small>(inch 位移避让)</small></label>
+                <input type="range" id="mkOutPush" min="0" max="3.5" step="0.1" value="0" />
+                <span class="s-val" id="valMkOutPush">0.0"</span>
+              </div>
+            </div>
+            <div class="chk-grid">
+              <label><input type="checkbox" id="mkEnNeutral" checked /> 外展30°中性防误掀锚点</label>
+              <label><input type="checkbox" id="mkEn125" /> 启用 125° 高蹲锚点</label>
+              <label><input type="checkbox" id="mkEnBack" /> 启用后摆 -30° 锚点</label>
+            </div>
+            <div class="hint-box">
+              注意：本页为<b>模板重构模式</b>，拖动滑块会用 4~6 Trigger 宽容差结构替换原模型 Trigger（可随时点右上「恢复原VRD」撤销，或在「⚡ 原厂无损微调」中保留原曲线微调）。
+            </div>
+          </div>
+        </div>
+
+        <!-- 子模式 3: 单骨 Trigger 精细编辑 + 捕获当前帧 -->
+        <div class="sub-panel" id="vrd-sub-triggers">
+          <div class="card">
+            <div class="capture-box">
+              <div class="capture-title">🎯 捕获当前帧大腿姿态为新 Trigger（专治特定帧穿模）</div>
+              <div class="capture-controls">
+                <label>容差 <input type="number" id="capTol" value="48" min="15" max="120" step="1" class="num-input" />°</label>
+                <label>掀角 <input type="number" id="capLift" value="55" min="0" max="108" step="1" class="num-input" />°</label>
+                <label>前撑 <input type="number" id="capPush" value="0.5" min="0" max="4" step="0.1" class="num-input" />"</label>
+                <button class="btn btn-primary compact" id="btnCaptureTrig">+ 捕获加入</button>
+              </div>
+            </div>
+            <div id="triggerList" class="trigger-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: JIGGLEBONE ==================== -->
+      <div class="tab-content" id="tab-jiggle">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">一键飘动质感预设</span>
+            <label class="chk-inline"><input type="checkbox" id="chkJigMirror" checked /> 左右对称</label>
+          </div>
+          <div class="preset-row" id="jigglePresets">
+            <button class="btn-mini accent" id="btnApplyMmdFull" title="一次性给全身裙摆(含单向防穿)、长飘带、麻花辫、刘海与裙摆VRD套用MMD轻盈飘动方案，并自动设A(原厂)/B(MMD)对比">✨ 全身 MMD 轻盈方案 (A/B对比)</button>
+            <button class="btn-mini accent" data-jig-preset="manuka">Manuka 轻纱蓬裙</button>
+            <button class="btn-mini" data-jig-preset="pleated">百褶厚布裙</button>
+            <button class="btn-mini" data-jig-preset="silk">丝绸长裙飘逸</button>
+            <button class="btn-mini" data-jig-preset="hair_soft">轻盈长发</button>
+            <button class="btn-mini warn" data-jig-preset="original">恢复原厂</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">飘骨分组批量选择</span>
+            <span class="card-hint" id="jiggleGroupCount">0 根已选</span>
+          </div>
+          <div class="chip-row" id="jiggleGroupChips"></div>
+          <div class="bone-picker-row">
+            <label>单根骨微调：</label>
+            <select id="jiggleBoneSelect" class="ctrl-select grow"></select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Source 1 物理参数（60 FPS 实时生效）</span>
+            <label class="chk-inline"><input type="checkbox" id="chkSyncYawPitch" checked /> 同步 Yaw/Pitch</label>
+          </div>
+          <div class="slider-list">
+            <div class="s-row">
+              <label>骨长 length <small>(越大越柔顺)</small></label>
+              <input type="range" id="jgLength" min="2" max="36" step="0.5" value="16" />
+              <span class="s-val" id="valJgLength">16.0</span>
+            </div>
+            <div class="s-row">
+              <label>重力 tip_mass <small>(1~3轻纱不塌 / 20+垂重)</small></label>
+              <input type="range" id="jgMass" min="0" max="65" step="0.5" value="1" />
+              <span class="s-val" id="valJgMass">1.0</span>
+            </div>
+            <div class="s-row">
+              <label>回弹刚度 stiffness <small>(Yaw / Pitch)</small></label>
+              <input type="range" id="jgStiff" min="5" max="180" step="1" value="80" />
+              <span class="s-val" id="valJgStiff">80</span>
+            </div>
+            <div class="s-row">
+              <label>阻尼 damping <small>(过小易震荡，过大偏粘)</small></label>
+              <input type="range" id="jgDamp" min="0.5" max="28" step="0.2" value="10" />
+              <span class="s-val" id="valJgDamp">10.0</span>
+            </div>
+            <div class="s-row hidden" id="rowPitchStiff">
+              <label>Pitch 刚度 (前后摆)</label>
+              <input type="range" id="jgPitchStiff" min="5" max="180" step="1" value="80" />
+              <span class="s-val" id="valJgPitchStiff">80</span>
+            </div>
+            <div class="s-row hidden" id="rowPitchDamp">
+              <label>Pitch 阻尼 (前后摆)</label>
+              <input type="range" id="jgPitchDamp" min="0.5" max="28" step="0.2" value="10" />
+              <span class="s-val" id="valJgPitchDamp">10.0</span>
+            </div>
+            <div class="s-row">
+              <label>限角圆锥 angle_constraint</label>
+              <input type="range" id="jgAngle" min="0" max="85" step="1" value="16" />
+              <span class="s-val" id="valJgAngle">16°</span>
+            </div>
+            <div class="s-row">
+              <label>轴向刚度 along_stiffness</label>
+              <input type="range" id="jgAlongStiff" min="0" max="200" step="2" value="100" />
+              <span class="s-val" id="valJgAlongStiff">100</span>
+            </div>
+            <div class="s-row">
+              <label>轴向阻尼 along_damping</label>
+              <input type="range" id="jgAlongDamp" min="0" max="25" step="0.5" value="0" />
+              <span class="s-val" id="valJgAlongDamp">0.0</span>
+            </div>
+          </div>
+          <div class="chk-grid">
+            <label><input type="checkbox" id="jgLockLen" checked /> 锁定骨长 (HAS_LENGTH_CONSTRAINT)</label>
+            <label><input type="checkbox" id="jgEnAngle" checked /> 启用限角圆锥 (HAS_ANGLE_CONSTRAINT)</label>
+            <label><input type="checkbox" id="jgEnOneWay" /> 🛡️ 单向防回穿限角 (仿MMD腿部防穿，自动映射Yaw/Pitch)</label>
+          </div>
+          <div class="slider-list hidden" id="oneWayBox" style="margin-top:4px;padding-top:6px;border-top:1px dashed var(--border);">
+            <div class="s-row">
+              <label>向外最大飘角 <small>(放开向外甩裙)</small></label>
+              <input type="range" id="jgOutMax" min="10" max="45" step="1" value="26" />
+              <span class="s-val" id="valJgOutMax">26°</span>
+            </div>
+            <div class="s-row">
+              <label>向内防穿锁死 <small>(挡住不回穿腿)</small></label>
+              <input type="range" id="jgInMax" min="0" max="20" step="1" value="4" />
+              <span class="s-val" id="valJgInMax">4°</span>
+            </div>
+            <div class="s-row">
+              <label>切向左右摆幅 <small>(防止扯裂邻片)</small></label>
+              <input type="range" id="jgSideMax" min="5" max="35" step="1" value="16" />
+              <span class="s-val" id="valJgSideMax">16°</span>
+            </div>
+          </div>
+          <div class="hint-box" id="jiggleDiagBox">
+            Manuka 黄金经验：2 节串联链 + length 18~20 + tip_mass 1~3 + k=75~85 / c=9~11 + angle 15°~18°；开启「🛡️ 单向防回穿」可让裙摆向外大幅飘起却不向内穿进大腿。
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: IMPORT / EXPORT ==================== -->
+      <div class="tab-content" id="tab-io">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">导出 .vrd 文件（含 NekoMDL 同半球安全审计）</span>
+          </div>
+          <div class="chk-grid">
+            <label><input type="checkbox" id="expVrdMerge" checked /> 合并入原项目 .vrd（保留前臂与脚部 IK）</label>
+            <label><input type="checkbox" id="expVrdSkirtOnly" checked /> 仅导出/替换裙摆 VRD 块</label>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnGenVrd">生成并审计 .vrd</button>
+            <button class="btn btn-subtle" id="btnCopyVrd" disabled>复制文本</button>
+            <button class="btn btn-subtle" id="btnDlVrd" disabled>下载 .vrd</button>
+            <button class="btn btn-warn" id="btnSaveVrd" disabled title="自动创建 .bak 备份后再写回项目源码">写回项目源码</button>
+          </div>
+          <div id="vrdExportAudit" class="audit-list"></div>
+          <textarea id="txtExportVrd" class="code-box" rows="7" placeholder="点击「生成并审计 .vrd」查看导出结果..." readonly></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">导出 jigglebone.qci 文件</span>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnGenJig">生成 jigglebone.qci</button>
+            <button class="btn btn-subtle" id="btnCopyJig" disabled>复制文本</button>
+            <button class="btn btn-subtle" id="btnDlJig" disabled>下载 .qci</button>
+            <button class="btn btn-warn" id="btnSaveJig" disabled title="自动创建 .bak 备份后再写回项目源码">写回项目源码</button>
+          </div>
+          <textarea id="txtExportJig" class="code-box" rows="7" placeholder="点击「生成 jigglebone.qci」查看导出结果..." readonly></textarea>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">热导入外部 .vrd / jigglebone.qci 文本实时预览</span>
+          </div>
+          <textarea id="txtImport" class="code-box" rows="5" placeholder="粘贴任意 .vrd 或 jigglebone.qci 文本，一键注入当前 3D 模型立刻看效果..."></textarea>
+          <div class="btn-row">
+            <button class="btn btn-subtle" id="btnImportVrd">热注入为 .vrd</button>
+            <button class="btn btn-subtle" id="btnImportJig">热注入为 jigglebone.qci</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 打开外部模型模态框 -->
+  <div id="customModal" class="modal-backdrop hidden">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <span>打开本地外部 VPK / MDL 模型</span>
+        <button class="btn-close" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">本地文件绝对路径（支持 .vpk 或散装 .mdl，同目录需有 .vvd 与 .dx90.vtx）：</label>
+        <input type="text" id="inpCustomPath" class="ctrl-input full" placeholder="例如：E:\Download\BaiduPan\manuka_花花蛋糕公主\manuka_花花蛋糕公主 尼克.vpk" />
+        <label class="field-label">（可选）关联源码 .vrd 路径（用于合并导出与写回）：</label>
+        <input type="text" id="inpCustomVrd" class="ctrl-input full" placeholder="留空则从 MDL 二进制直接读取" />
+        <label class="field-label">（可选）关联源码 jigglebone.qci 路径：</label>
+        <input type="text" id="inpCustomJig" class="ctrl-input full" placeholder="留空则从 MDL 二进制直接读取" />
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnLoadCustomPath">加载该路径</button>
+        </div>
+        <div class="divider">或者直接选择 / 拖拽 .vpk 上传</div>
+        <div class="drop-zone" id="vpkDropZone">
+          拖拽 .vpk 文件到此处，或 <label class="file-link">点击浏览文件<input type="file" id="inpUploadVpk" accept=".vpk" hidden /></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部轻量 Toast 提示 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="/static/js/app.js?v=8"></script>
+</body>
+</html>

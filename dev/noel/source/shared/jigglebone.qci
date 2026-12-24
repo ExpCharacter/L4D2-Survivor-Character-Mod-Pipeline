@@ -1,0 +1,721 @@
+// NoelLapislazuli 48 lock-length CJiggleBones (flags == 0x0031, no pitch_constraint)
+$jigglebone "noel_coat_h0"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 12.0
+		pitch_stiffness 52.0
+		pitch_damping 8.0
+		yaw_stiffness 52.0
+		yaw_damping 8.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+$jigglebone "noel_coat_h1"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 14.0
+		pitch_stiffness 50.0
+		pitch_damping 7.8
+		yaw_stiffness 50.0
+		yaw_damping 7.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+$jigglebone "noel_coat_h2"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 18.0
+		pitch_stiffness 46.0
+		pitch_damping 7.4
+		yaw_stiffness 46.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 17.0
+	}
+}
+$jigglebone "noel_coat_h3"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 18.0
+		pitch_stiffness 46.0
+		pitch_damping 7.4
+		yaw_stiffness 46.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 17.0
+	}
+}
+$jigglebone "noel_coat_h4"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 18.0
+		pitch_stiffness 46.0
+		pitch_damping 7.4
+		yaw_stiffness 46.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 17.0
+	}
+}
+$jigglebone "noel_coat_h5"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 18.0
+		pitch_stiffness 46.0
+		pitch_damping 7.4
+		yaw_stiffness 46.0
+		yaw_damping 7.4
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 17.0
+	}
+}
+$jigglebone "noel_coat_h6"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 14.0
+		pitch_stiffness 50.0
+		pitch_damping 7.8
+		yaw_stiffness 50.0
+		yaw_damping 7.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 15.0
+	}
+}
+$jigglebone "noel_coat_h7"
+{
+	is_flexible
+	{
+		length 10.50
+		tip_mass 12.0
+		pitch_stiffness 52.0
+		pitch_damping 8.0
+		yaw_stiffness 52.0
+		yaw_damping 8.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+$jigglebone "noel_tail_1"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 20.0
+		pitch_stiffness 58.0
+		pitch_damping 7.5
+		yaw_stiffness 58.0
+		yaw_damping 7.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 14.0
+	}
+}
+$jigglebone "noel_tail_2"
+{
+	is_flexible
+	{
+		length 4.50
+		tip_mass 18.0
+		pitch_stiffness 52.0
+		pitch_damping 7.0
+		yaw_stiffness 52.0
+		yaw_damping 7.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 17.0
+	}
+}
+$jigglebone "noel_tail_3"
+{
+	is_flexible
+	{
+		length 7.41
+		tip_mass 16.0
+		pitch_stiffness 45.0
+		pitch_damping 6.5
+		yaw_stiffness 45.0
+		yaw_damping 6.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 20.0
+	}
+}
+$jigglebone "noel_tail_4"
+{
+	is_flexible
+	{
+		length 7.49
+		tip_mass 14.0
+		pitch_stiffness 39.0
+		pitch_damping 6.0
+		yaw_stiffness 39.0
+		yaw_damping 6.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 23.0
+	}
+}
+$jigglebone "noel_tail_5"
+{
+	is_flexible
+	{
+		length 6.83
+		tip_mass 12.0
+		pitch_stiffness 34.0
+		pitch_damping 5.5
+		yaw_stiffness 34.0
+		yaw_damping 5.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_ear_l"
+{
+	is_flexible
+	{
+		length 3.00
+		tip_mass 1.0
+		pitch_stiffness 60.0
+		pitch_damping 8.5
+		yaw_stiffness 60.0
+		yaw_damping 8.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "noel_ear_r"
+{
+	is_flexible
+	{
+		length 3.00
+		tip_mass 1.0
+		pitch_stiffness 60.0
+		pitch_damping 8.5
+		yaw_stiffness 60.0
+		yaw_damping 8.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "noel_hair_06_1"
+{
+	is_flexible
+	{
+		length 6.33
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_06_2"
+{
+	is_flexible
+	{
+		length 6.31
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_06_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_07_1"
+{
+	is_flexible
+	{
+		length 6.28
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_07_2"
+{
+	is_flexible
+	{
+		length 6.27
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_07_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_08_1"
+{
+	is_flexible
+	{
+		length 6.04
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_08_2"
+{
+	is_flexible
+	{
+		length 6.04
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_08_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_09_1"
+{
+	is_flexible
+	{
+		length 6.11
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_09_2"
+{
+	is_flexible
+	{
+		length 6.10
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_09_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_10_1"
+{
+	is_flexible
+	{
+		length 6.23
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_10_2"
+{
+	is_flexible
+	{
+		length 6.21
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_10_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_11_1"
+{
+	is_flexible
+	{
+		length 6.31
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_11_2"
+{
+	is_flexible
+	{
+		length 6.25
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_11_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_18_1"
+{
+	is_flexible
+	{
+		length 7.04
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_18_2"
+{
+	is_flexible
+	{
+		length 7.04
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_18_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_19_1"
+{
+	is_flexible
+	{
+		length 5.99
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_19_2"
+{
+	is_flexible
+	{
+		length 5.99
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_19_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_20_1"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 24.0
+		pitch_stiffness 46.0
+		pitch_damping 6.8
+		yaw_stiffness 46.0
+		yaw_damping 6.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_20_2"
+{
+	is_flexible
+	{
+		length 5.80
+		tip_mass 18.0
+		pitch_stiffness 36.0
+		pitch_damping 5.8
+		yaw_stiffness 36.0
+		yaw_damping 5.8
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 26.0
+	}
+}
+$jigglebone "noel_hair_20_3"
+{
+	is_flexible
+	{
+		length 5.46
+		tip_mass 14.0
+		pitch_stiffness 28.0
+		pitch_damping 5.0
+		yaw_stiffness 28.0
+		yaw_damping 5.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 34.0
+	}
+}
+$jigglebone "noel_hair_12_1"
+{
+	is_flexible
+	{
+		length 8.21
+		tip_mass 12.0
+		pitch_stiffness 58.0
+		pitch_damping 8.2
+		yaw_stiffness 58.0
+		yaw_damping 8.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "noel_hair_12_2"
+{
+	is_flexible
+	{
+		length 5.55
+		tip_mass 8.0
+		pitch_stiffness 48.0
+		pitch_damping 7.2
+		yaw_stiffness 48.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+$jigglebone "noel_hair_13_1"
+{
+	is_flexible
+	{
+		length 8.45
+		tip_mass 12.0
+		pitch_stiffness 58.0
+		pitch_damping 8.2
+		yaw_stiffness 58.0
+		yaw_damping 8.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 12.0
+	}
+}
+$jigglebone "noel_hair_13_2"
+{
+	is_flexible
+	{
+		length 5.72
+		tip_mass 8.0
+		pitch_stiffness 48.0
+		pitch_damping 7.2
+		yaw_stiffness 48.0
+		yaw_damping 7.2
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 16.0
+	}
+}
+$jigglebone "noel_hair_21_1"
+{
+	is_flexible
+	{
+		length 2.80
+		tip_mass 0.5
+		pitch_stiffness 55.0
+		pitch_damping 6.5
+		yaw_stiffness 55.0
+		yaw_damping 6.5
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 18.0
+	}
+}
+$jigglebone "noel_hair_21_2"
+{
+	is_flexible
+	{
+		length 3.30
+		tip_mass 0.5
+		pitch_stiffness 48.0
+		pitch_damping 6.0
+		yaw_stiffness 48.0
+		yaw_damping 6.0
+		along_stiffness 0
+		along_damping 0
+		angle_constraint 24.0
+	}
+}

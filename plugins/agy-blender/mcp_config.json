@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "agy-blender": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_PLUGINS>/agy-blender/server/mcp.mjs"
+      ],
+      "env": {
+        "AGY_BLENDER_EXE": "<PATH_TO_BLENDER>/blender.exe",
+        "AGY_BLENDER_ADDON_PORT": "29876",
+        "AGY_BLENDER_HTTP_PORT": "29877",
+        "AGY_BLENDER_WORKER_PORT": "29879"
+      }
+    }
+  }
+}

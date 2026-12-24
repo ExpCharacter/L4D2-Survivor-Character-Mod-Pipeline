@@ -1,0 +1,150 @@
+# ==============================================================================
+# L4D2 角色 Mod Skill + 公共底座 + 5 套互补示例工程白名单式 .gitignore
+# 默认忽略工作区其余所有角色工程、源资产、构建产物、备份与第三方便携工具
+# ==============================================================================
+
+# 1. 默认忽略工作区根目录一切内容
+/*
+!/.gitignore
+!/README.md
+
+# 2. Skill 指南与参考手册
+!/.agents/
+/.agents/*
+!/.agents/skills/
+/.agents/skills/*
+!/.agents/skills/l4d2-character-mod-pipeline/
+
+# 3. 跨角色公共底座（排除历史回滚目录）
+!/dev/
+/dev/*
+!/dev/shared/
+/dev/shared/rollback_*/
+
+# 4. 核心自研工具脚本（排除第三方便携二进制环境与大体积工具）
+!/tools/
+/tools/*
+!/tools/foot_ik_kit.py
+!/tools/skirt_vrd_tuner.py
+!/tools/vrd_sim/
+
+# 4.1 可选 Blender MCP 示例插件（仅源码与模板，排除运行期缓存 work/）
+!/plugins/
+/plugins/*
+!/plugins/agy-blender/
+/plugins/agy-blender/work/
+
+# 5. 示例工程白名单（仅纳入纯脚本与纯文本 QC/QCI/VRD，严格排除源资产、衍生网格与构建产物）
+
+# 5.1 dev/noel（VRM 直读 + 单人母版 + 11 武器骨 + 护裙 3D 门禁 + 1P 指蹼回锚/Loop 细分）
+!/dev/noel/
+/dev/noel/*
+!/dev/noel/scripts/
+!/dev/noel/source/
+/dev/noel/source/*
+!/dev/noel/source/qc/
+/dev/noel/source/qc/*
+!/dev/noel/source/qc/*.qc
+!/dev/noel/source/qc/*.qci
+!/dev/noel/source/shared/
+/dev/noel/source/shared/*
+!/dev/noel/source/shared/*.qci
+!/dev/noel/source/shared/*.vrd
+!/dev/noel/source/shared/arms_1p/
+/dev/noel/source/shared/arms_1p/*
+!/dev/noel/source/shared/arms_1p/*.qci
+
+# 5.2 dev/miredo（FBX + 1 转 8 + 比尔尸体 + 最新全套标配满配标杆）
+!/dev/miredo/
+/dev/miredo/*
+!/dev/miredo/scripts/
+!/dev/miredo/source/
+/dev/miredo/source/*
+!/dev/miredo/source/arms/
+/dev/miredo/source/arms/*
+!/dev/miredo/source/arms/*.qci
+!/dev/miredo/source/qc/
+/dev/miredo/source/qc/*
+!/dev/miredo/source/qc/*.qc
+!/dev/miredo/source/qc/*.qci
+!/dev/miredo/source/qc_bundle/
+/dev/miredo/source/qc_bundle/*
+!/dev/miredo/source/qc_bundle/*.qc
+!/dev/miredo/source/qc_split/
+/dev/miredo/source/qc_split/*
+!/dev/miredo/source/qc_split/*.qc
+!/dev/miredo/source/shared/
+/dev/miredo/source/shared/*
+!/dev/miredo/source/shared/*.qci
+!/dev/miredo/source/shared/*.vrd
+
+# 5.3 dev/tushan_xiaoyu_orig（PMX 直读 + 1 转 8 + 64 骨精简前臂 + 0x0071 双层物理胸骨）
+!/dev/tushan_xiaoyu_orig/
+/dev/tushan_xiaoyu_orig/*
+!/dev/tushan_xiaoyu_orig/scripts/
+!/dev/tushan_xiaoyu_orig/source/
+/dev/tushan_xiaoyu_orig/source/*
+!/dev/tushan_xiaoyu_orig/source/qc/
+/dev/tushan_xiaoyu_orig/source/qc/*
+!/dev/tushan_xiaoyu_orig/source/qc/*.qc
+!/dev/tushan_xiaoyu_orig/source/qc/*.qci
+!/dev/tushan_xiaoyu_orig/source/qc_bundle/
+/dev/tushan_xiaoyu_orig/source/qc_bundle/*
+!/dev/tushan_xiaoyu_orig/source/qc_bundle/*.qc
+!/dev/tushan_xiaoyu_orig/source/qc_split/
+/dev/tushan_xiaoyu_orig/source/qc_split/*
+!/dev/tushan_xiaoyu_orig/source/qc_split/*.qc
+!/dev/tushan_xiaoyu_orig/source/shared/
+/dev/tushan_xiaoyu_orig/source/shared/*
+!/dev/tushan_xiaoyu_orig/source/shared/*.qci
+!/dev/tushan_xiaoyu_orig/source/shared/*.vrd
+
+# 5.4 dev/alf（.blend + 混合 PBR + 1 转 8 + 比尔尸体 + 轻量 DXT 压缩管线）
+!/dev/alf/
+/dev/alf/*
+!/dev/alf/scripts/
+!/dev/alf/source/
+/dev/alf/source/*
+!/dev/alf/source/qc/
+/dev/alf/source/qc/*
+!/dev/alf/source/qc/*.qc
+!/dev/alf/source/qc/*.qci
+!/dev/alf/source/qc_bundle/
+/dev/alf/source/qc_bundle/*
+!/dev/alf/source/qc_bundle/*.qc
+!/dev/alf/source/qc_split/
+/dev/alf/source/qc_split/*
+!/dev/alf/source/qc_split/*.qc
+!/dev/alf/source/shared/
+/dev/alf/source/shared/*
+!/dev/alf/source/shared/*.qci
+!/dev/alf/source/shared/*.vrd
+
+# 5.5 dev/luotianyi（PMX 三层大蓬裙 + 精灵大翅膀 + 1P 腕垂丝带物理骨 + 1 转 8）
+!/dev/luotianyi/
+/dev/luotianyi/*
+!/dev/luotianyi/scripts/
+!/dev/luotianyi/source/
+/dev/luotianyi/source/*
+!/dev/luotianyi/source/qc/
+/dev/luotianyi/source/qc/*
+!/dev/luotianyi/source/qc/*.qc
+!/dev/luotianyi/source/qc/*.qci
+!/dev/luotianyi/source/qc_bundle/
+/dev/luotianyi/source/qc_bundle/*
+!/dev/luotianyi/source/qc_bundle/*.qc
+!/dev/luotianyi/source/qc_split/
+/dev/luotianyi/source/qc_split/*
+!/dev/luotianyi/source/qc_split/*.qc
+!/dev/luotianyi/source/shared/
+/dev/luotianyi/source/shared/*
+!/dev/luotianyi/source/shared/*.qci
+!/dev/luotianyi/source/shared/*.vrd
+
+# 6. 通用缓存与临时文件（置于末尾以覆盖上方已放行目录）
+**/__pycache__/
+**/*.py[cod]
+**/*.bak
+**/*.tmp
+.DS_Store
+Thumbs.db

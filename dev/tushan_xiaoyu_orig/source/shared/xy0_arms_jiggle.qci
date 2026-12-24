@@ -1,0 +1,80 @@
+// Tushan Xiaoyu (Orig) 1P Full-Sleeve 6 JiggleBones (strict +Z aligned, 0x0031 length-locked, NOT in $bonemerge)
+
+$jigglebone "xy0_1p_sleeve_l_0" {
+    is_flexible {
+        length 4.02
+        tip_mass 1.80
+        pitch_stiffness 85.00
+        pitch_damping 8.50
+        yaw_stiffness 85.00
+        yaw_damping 8.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 14.00
+    }
+}
+$jigglebone "xy0_1p_sleeve_l_1" {
+    is_flexible {
+        length 3.60
+        tip_mass 2.20
+        pitch_stiffness 65.00
+        pitch_damping 7.20
+        yaw_stiffness 65.00
+        yaw_damping 7.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_1p_sleeve_l_2" {
+    is_flexible {
+        length 6.44
+        tip_mass 2.60
+        pitch_stiffness 48.00
+        pitch_damping 6.00
+        yaw_stiffness 48.00
+        yaw_damping 6.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}
+$jigglebone "xy0_1p_sleeve_r_0" {
+    is_flexible {
+        length 4.02
+        tip_mass 1.80
+        pitch_stiffness 85.00
+        pitch_damping 8.50
+        yaw_stiffness 85.00
+        yaw_damping 8.50
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 14.00
+    }
+}
+$jigglebone "xy0_1p_sleeve_r_1" {
+    is_flexible {
+        length 3.60
+        tip_mass 2.20
+        pitch_stiffness 65.00
+        pitch_damping 7.20
+        yaw_stiffness 65.00
+        yaw_damping 7.20
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 18.00
+    }
+}
+$jigglebone "xy0_1p_sleeve_r_2" {
+    is_flexible {
+        length 6.62
+        tip_mass 2.60
+        pitch_stiffness 48.00
+        pitch_damping 6.00
+        yaw_stiffness 48.00
+        yaw_damping 6.00
+        along_stiffness 100
+        along_damping 0
+        angle_constraint 24.00
+    }
+}

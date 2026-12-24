@@ -1,0 +1,12 @@
+{
+  "name": "agy-blender",
+  "displayName": "AGY Blender Bridge",
+  "description": "Antigravity Blender 4.x/5.x real-time bridge and interactive headless worker: persistent kernel execution, multi-angle Workbench/EEVEE/Texture/Backface capture, orbit & animation diff watching, mesh/material/coplanar inspection, and blend snapshots.",
+  "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check Blender status and inspect the active .blend scene, meshes, and materials",
+    "Render front, back, and closeup diagnostic views of the character mesh in Blender",
+    "Audit coplanar faces, UV bounds, and texture alpha distribution for all material slots"
+  ]
+}

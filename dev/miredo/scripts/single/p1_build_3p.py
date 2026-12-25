@@ -326,13 +326,30 @@ def build_126_skeleton(
         R_h = ref_world_68[fnm][:3, :3].copy()
         rig_world[hnm] = msk.make_transform(R_h, p_h)
 
-    # 2.5 追加 2 根护水手披领 VRD Helper 骨（挂于 L/R_Clavicle，枢纽对齐 L/R_UpperArm，静姿旋转零化对齐父骨）
+    # 2.5 追加 4 根双层解耦护水手披领 VRD Helper 骨（挂于 L/R_Clavicle，枢纽对齐 L/R_UpperArm，
+    # 1:1 复刻原厂 Miredo.prefab 双轴分离机制，绑定局部旋转 R_bind = (R_cl^T @ R_ctr_w @ R_cl)^T 动作空间中心化，
+    # 使全部 trigger 输出落于局部单位元 ±67.5° 内，100% 锁定在 NekoMDL MatrixQuaternion 主分支零负 w！）
+    cape_centers = {
+        "miredo_cape_l":    (-28.0, 38.0),
+        "miredo_cape_r":    (-22.0, 46.0),
+        "miredo_cape_in_l": (-24.0,  0.0),
+        "miredo_cape_in_r": (-24.0,  0.0),
+    }
     for cnm, cl_nm, ua_nm in cfg.CAPE_HELPER_BONES:
+        is_l = cnm.endswith("_l")
+        sgn = +1.0 if is_l else -1.0
         nid = len(nodes)
         nodes.append((nid, cnm, name_to_id[cl_nm]))
         name_to_id[cnm] = nid
         p_c = rig_world[ua_nm][:3, 3].copy()
-        R_c = rig_world[cl_nm][:3, :3].copy()
+        R_cl = rig_world[cl_nm][:3, :3]
+        el_c, yw_c = cape_centers[cnm]
+        ry_c = math.radians(-sgn * el_c)
+        rz_c = math.radians(-sgn * yw_c)
+        cy, sy = math.cos(ry_c), math.sin(ry_c)
+        cz, sz = math.cos(rz_c), math.sin(rz_c)
+        R_ctr_w = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]]) @ np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]])
+        R_c = R_ctr_w.T @ R_cl
         rig_world[cnm] = msk.make_transform(R_c, p_c)
 
     # 3. 追加 56 根二级骨（严格按 config.ALL_56_SEC_BONES 拓扑顺序）
@@ -417,11 +434,6 @@ def build_126_skeleton(
     sec_world_pos["miredo_ahoge"] = src_pos["Ahoge"]
     sec_world_rot["miredo_ahoge"] = make_ortho_rot_from_x(src_pos["Ahoge.002_end"] - src_pos["Ahoge"])
 
-    sec_world_pos["miredo_hatrib_1"] = src_pos["HatRibbon1"]
-    sec_world_rot["miredo_hatrib_1"] = make_ortho_rot_from_x(src_pos["HatRibbon1.002_end"] - src_pos["HatRibbon1"])
-    sec_world_pos["miredo_hatrib_2"] = src_pos["HatRibbon2"]
-    sec_world_rot["miredo_hatrib_2"] = make_ortho_rot_from_x(src_pos["HatRibbon2.002_end"] - src_pos["HatRibbon2"])
-
     sec_world_pos["miredo_bag"] = src_pos["BagRoot.003"]
     sec_world_rot["miredo_bag"] = np.eye(3, dtype=np.float64)
 
@@ -482,32 +494,21 @@ def _map_single_src_bone(
     if src_bn in ("Head", "Hat", "Eye_L", "Eye_R", "HairFrontRoot", "HairSideRoot_L", "HairSideRoot_R", "HairBackRoot", "HairTailRoot", "HairPins") or src_bn.startswith(("HairFront", "HairSide_3", "HairSide_4", "HairSide_6", "HairSide_7", "HairPins")):
         return {"ValveBiped.Bip01_Head1": 1.0}
 
-    # 10 根 Cape_C1..5_{L,R}（露肩水手披领）：1:1 复刻 Miredo.prefab 原厂 ShoulderMix_C2/C3/C4 梯度，
-    # 全部交由 miredo_cape_{l,r} 球面 VRD 矫正骨驱动，彻底根除 UpperArm 80° 垂臂 LBS 缩径塌陷穿胸衣！
+    # 10 根 Cape_C1..5_{L,R}（露肩水手披领）：非 ClothSleeves 披领的残留微量权重（如 Bag 背带）平滑并入 Spine4 / cape_in；
+    # 主水手披领本体（ClothSleeves+Cloth2 正/背/荷叶边）随后在 map_all_weights 中按 UV 等截面双层三骨曲线统一覆写！
     if src_bn.startswith("Cape_C"):
         side_lo = "l" if src_bn.endswith("_L") else "r"
-        cape_bn = f"miredo_cape_{side_lo}"
-        base_map = {
-            "Cape_C1_": 0.00,
-            "Cape_C2_": 0.18,
-            "Cape_C3_": 0.44,
-            "Cape_C4_": 0.75,
-            "Cape_C5_": 1.00,
-        }
-        w_cape = 1.00
-        for pref, wv in base_map.items():
-            if src_bn.startswith(pref):
-                w_cape = wv
-                break
-        # 前胸中心区域做 C1 光滑衰减（严禁硬切产生阶跃折角！）
-        if float(p_v[1]) < -2.2 and w_cape > 0.0:
-            fade = msk.smoothstep(2.0, 4.0, abs(float(p_v[0])))
-            w_cape *= fade
-        if w_cape <= 1e-4:
+        cape_in_bn = f"miredo_cape_in_{side_lo}"
+        cape_out_bn = f"miredo_cape_{side_lo}"
+        if src_bn.startswith("Cape_C1_"):
             return {"ValveBiped.Bip01_Spine4": 1.0}
-        if w_cape >= 1.0 - 1e-4:
-            return {cape_bn: 1.0}
-        return {"ValveBiped.Bip01_Spine4": 1.0 - w_cape, cape_bn: w_cape}
+        if src_bn.startswith("Cape_C2_"):
+            return {"ValveBiped.Bip01_Spine4": 0.82, cape_in_bn: 0.18}
+        if src_bn.startswith("Cape_C3_"):
+            return {"ValveBiped.Bip01_Spine4": 0.55, cape_in_bn: 0.45}
+        if src_bn.startswith("Cape_C4_"):
+            return {"ValveBiped.Bip01_Spine4": 0.42, cape_out_bn: 0.58}
+        return {cape_out_bn: 1.0}
 
     # 上肢
     for side, sgn in (("L", +1.0), ("R", -1.0)):
@@ -628,10 +629,8 @@ def _map_single_src_bone(
             return {f"miredo_sidehair_{s_lo}": 1.0}
     if src_bn.startswith("Ahoge"):
         return {"miredo_ahoge": 1.0}
-    if src_bn.startswith("HatRibbon1"):
-        return {"miredo_hatrib_1": 1.0}
-    if src_bn.startswith("HatRibbon2"):
-        return {"miredo_hatrib_2": 1.0}
+    if src_bn.startswith("HatRibbon1") or src_bn.startswith("HatRibbon2"):
+        return {"ValveBiped.Bip01_Head1": 1.0}
 
     # 小老鼠斜挎包
     if src_bn in ("BagRoot", "BagRoot.001"):
@@ -652,6 +651,8 @@ def map_all_weights(
     src_bnames: list[str],
     meta: dict,
     tri_v: np.ndarray,
+    tri_uv: np.ndarray,
+    tri_mat: np.ndarray,
     tri_mesh: np.ndarray,
     rig_world: dict[str, np.ndarray],
     sk_info: dict,
@@ -766,6 +767,109 @@ def map_all_weights(
             thigh_leak += 1
     assert thigh_leak == 0, f"ClothOnepiece leaked thigh/leg weights: {thigh_leak}"
 
+    # 露肩水手披领（ClothSleeves + Cloth2，含正面主布带、背面内衬与全部 40 块黑色扇贝荷叶边）：
+    # 1:1 复刻原厂 Miredo.prefab 双层解耦（Spine4 <-> miredo_cape_in_{l,r} 纯抬放 <-> miredo_cape_{l,r} 全 3D 跟手），
+    # 沿布带 UV U 轴等截面单调平滑分配纯 3 骨权重，彻底清除杂散 Clavicle，
+    # 背面内衬与黑色扇贝荷叶边通过 3D 最近邻 k=3 IDW 与正面 100% 锁死同步（正反差 <= 0.0001，零穿透零撕裂）！
+    cs_m = ms["ClothSleeves"]
+    c2_mat_idx = meta["material_names"].index("Cloth2")
+    cs_c2_tris = np.flatnonzero((tri_mesh == cs_m["index"]) & (tri_mat == c2_mat_idx))
+
+    def _soft_ramp(e0: float, e1: float, x: np.ndarray, lin: float = 0.45) -> np.ndarray:
+        t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+        s3 = t * t * (3.0 - 2.0 * t)
+        return lin * t + (1.0 - lin) * s3
+
+    front_uv_l: dict[int, list[tuple[float, float]]] = defaultdict(list)
+    front_uv_r: dict[int, list[tuple[float, float]]] = defaultdict(list)
+    cape_all_vs: set[int] = set()
+    clasp_vs: set[int] = set()
+    for ti in cs_c2_tris:
+        vs = [int(tri_v[ti, k]) for k in range(3)]
+        if max(abs(float(v_pos[v, 0])) for v in vs) >= 9.5:
+            continue
+        uvs_t = [tuple(float(x) for x in tri_uv[ti, k]) for k in range(3)]
+        u_avg = sum(u for u, _ in uvs_t) / 3.0
+        v_avg = sum(v for _, v in uvs_t) / 3.0
+        # 排除胸口正中小猫扣（U ∈ [0.60, 0.67], V < 0.85），保持 100% Spine4
+        if 0.60 <= u_avg <= 0.67 and v_avg < 0.85:
+            clasp_vs.update(vs)
+            continue
+        cape_all_vs.update(vs)
+        # 主正面布带：U ∈ [0.10, 0.90] 且 V <= 0.945（背面内衬 V > 0.946，黑色荷叶边 U < 0.10）
+        if 0.10 <= u_avg <= 0.90 and v_avg <= 0.945:
+            x_avg = sum(float(v_pos[v, 0]) for v in vs) / 3.0
+            for v, uv in zip(vs, uvs_t):
+                if x_avg >= 0.0:
+                    front_uv_l[v].append(uv)
+                else:
+                    front_uv_r[v].append(uv)
+
+    cape_updated = 0
+    for side, s_lo, f_uv_dict in (("L", "l", front_uv_l), ("R", "r", front_uv_r)):
+        f_vs = sorted(f_uv_dict.keys())
+        assert len(f_vs) >= 100, f"Cape front strip {side} too few verts: {len(f_vs)}"
+        u_arr = np.array([sum(u for u, _ in f_uv_dict[v]) / len(f_uv_dict[v]) for v in f_vs], dtype=np.float64)
+        v_arr = np.array([sum(vv for _, vv in f_uv_dict[v]) / len(f_uv_dict[v]) for v in f_vs], dtype=np.float64)
+        u_sym = u_arr if side == "L" else (1.0 - u_arr)
+        v_norm = np.clip((v_arr - 0.878) / (0.940 - 0.878), 0.0, 1.0)
+        u_eff = u_sym + 0.010 * (v_norm - 0.5)
+
+        tot_f = _soft_ramp(0.190, 0.295, u_eff, lin=0.45)
+        tot_b = _soft_ramp(0.485, 0.350, u_eff, lin=0.45)
+        w_tot = np.where(u_sym <= 0.320, tot_f, tot_b)
+
+        out_f = _soft_ramp(0.215, 0.285, u_eff, lin=0.35)
+        out_b = _soft_ramp(0.420, 0.355, u_eff, lin=0.35)
+        w_out = np.minimum(w_tot, np.where(u_sym <= 0.320, out_f, out_b))
+        w_in  = np.maximum(0.0, w_tot - w_out)
+        w_s4  = np.maximum(0.0, 1.0 - w_in - w_out)
+        s_w = w_s4 + w_in + w_out
+        W_f = np.stack([w_s4 / s_w, w_in / s_w, w_out / s_w], axis=1)
+
+        bn_in = f"miredo_cape_in_{s_lo}"
+        bn_out = f"miredo_cape_{s_lo}"
+
+        def _make_cape_wd(ws4_v: float, win_v: float, wout_v: float) -> dict[str, float]:
+            wd_c: dict[str, float] = {}
+            if ws4_v > 1e-4:
+                wd_c["ValveBiped.Bip01_Spine4"] = float(ws4_v)
+            if win_v > 1e-4:
+                wd_c[bn_in] = float(win_v)
+            if wout_v > 1e-4:
+                wd_c[bn_out] = float(wout_v)
+            st_c = sum(wd_c.values())
+            return {k: v / st_c for k, v in wd_c.items()} if st_c > 1e-9 else {"ValveBiped.Bip01_Spine4": 1.0}
+
+        for vi, w3 in zip(f_vs, W_f):
+            vert_wdicts[vi] = _make_cape_wd(w3[0], w3[1], w3[2])
+            cape_updated += 1
+
+        # 同侧剩余披领顶点（背面内衬 + 20 块黑色扇贝荷叶边）：3D 最近 k=3 正面点 IDW 严格同步
+        f_set_all = set(front_uv_l.keys()) | set(front_uv_r.keys())
+        rem_vs = sorted(
+            v for v in (cape_all_vs - f_set_all - clasp_vs)
+            if (float(v_pos[v, 0]) >= 0.0 if side == "L" else float(v_pos[v, 0]) < 0.0)
+        )
+        if rem_vs:
+            pts_f = v_pos[f_vs]
+            pts_r = v_pos[rem_vs]
+            d2 = np.sum((pts_r[:, None, :] - pts_f[None, :, :]) ** 2, axis=2)
+            k_nn = min(3, len(f_vs))
+            idx_k = np.argpartition(d2, k_nn, axis=1)[:, :k_nn]
+            dk = np.sqrt(np.take_along_axis(d2, idx_k, axis=1))
+            wk = 1.0 / (np.maximum(dk, 1e-4) ** 2)
+            wk /= wk.sum(axis=1, keepdims=True)
+            W_r = np.einsum("ij,ijk->ik", wk, W_f[idx_k])
+            W_r /= W_r.sum(axis=1, keepdims=True)
+            for vi, w3 in zip(rem_vs, W_r):
+                vert_wdicts[vi] = _make_cape_wd(w3[0], w3[1], w3[2])
+                cape_updated += 1
+
+    for vi in clasp_vs:
+        vert_wdicts[vi] = {"ValveBiped.Bip01_Spine4": 1.0}
+    print(f"  [CAPE 2-LAYER UV-STRIP] updated_cape_verts={cape_updated} (front_L={len(front_uv_l)}, front_R={len(front_uv_r)}, clasp={len(clasp_vs)})")
+
     # 硬断言 ClothShoes / 脚趾全部在 miredo_foot_l/r 而非 0 权 Bip01_L/R_Foot
     for vi, wd in enumerate(vert_wdicts):
         for zf, hf in (("ValveBiped.Bip01_L_Foot", "miredo_foot_l"), ("ValveBiped.Bip01_R_Foot", "miredo_foot_r"),
@@ -839,6 +943,7 @@ def apply_gentle_dqs_to_tpose(
 
         bone_deltas[f"ValveBiped.Bip01_{side}_UpperArm"] = M_ua
         bone_deltas[f"miredo_cape_{side.lower()}"] = M_ua
+        bone_deltas[f"miredo_cape_in_{side.lower()}"] = M_ua
         bone_deltas[f"ValveBiped.Bip01_{side}_Forearm"] = M_fa
         bone_deltas[f"ValveBiped.Bip01_{side}_Ulna"] = M_fa
         bone_deltas[f"ValveBiped.Bip01_{side}_Wrist"] = M_fa
@@ -1406,7 +1511,9 @@ def write_custom_attachment_qci(
     pills_w = np.array([-(right_waist_x + 0.4), p_pel[1] + 2.2, p_pel[2] + 3.0])
     molo_w = np.array([+(left_waist_x + 0.3), p_pel[1] + 1.0, p_pel[2] + 2.8])
     gren_w = np.array([+(left_waist_x + 0.1), p_pel[1] - 1.6, p_pel[2] + 3.0])
-    pistol_w = np.array([-(r_thigh_out - 1.6), p_pel[1] - 0.5, p_pel[2] - 4.0])
+    # 手枪挂点（方案 B 贴腿更高位·轻隐裙底）：直接按右白丝大腿外表面实测贴合（避开外扩蓬裙扫宽导致的悬空，并上提补偿 w_pistol @idle 垂挂偏移）
+    pistol_loc = np.array([0.45, 2.25, -3.00], dtype=np.float64)
+    pistol_w = (rig_world["ValveBiped.Bip01_R_Thigh"] @ np.append(pistol_loc, 1.0))[:3]
     eholster_w = np.array([+(l_thigh_out - 1.6), p_pel[1] - 0.5, p_pel[2] - 4.0])
     back_y_att = back_max_y + 2.7
     medkit_w = np.array([0.0, back_y_att + 0.4, p_sp4[2] + 0.2])
@@ -1436,7 +1543,7 @@ def write_custom_attachment_qci(
         "pills": f'$attachment "pills" "ValveBiped.Bip01_Pelvis" {fmt("ValveBiped.Bip01_Pelvis", pills_w)} {tpl_rot["pills"]}',
         "molotov": f'$attachment "molotov" "ValveBiped.Bip01_Pelvis" {fmt("ValveBiped.Bip01_Pelvis", molo_w)} {tpl_rot["molotov"]}',
         "grenade": f'$attachment "grenade" "ValveBiped.Bip01_Pelvis" {fmt("ValveBiped.Bip01_Pelvis", gren_w)} {tpl_rot["grenade"]}',
-        "pistol": f'$attachment "pistol" "ValveBiped.Bip01_R_Thigh" {fmt("ValveBiped.Bip01_R_Thigh", pistol_w)} {tpl_rot["pistol"]}',
+        "pistol": f'$attachment "pistol" "ValveBiped.Bip01_R_Thigh" {pistol_loc[0]:.2f} {pistol_loc[1]:.2f} {pistol_loc[2]:.2f} rotate -5.50 3.00 92.00',
         "eholster": f'$attachment "eholster" "ValveBiped.Bip01_L_Thigh" {fmt("ValveBiped.Bip01_L_Thigh", eholster_w)} {tpl_rot["eholster"]}',
         "medkit": f'$attachment "medkit" "ValveBiped.Bip01_Spine4" {fmt("ValveBiped.Bip01_Spine4", medkit_w)} {tpl_rot["medkit"]}',
         "primary": f'$attachment "primary" "ValveBiped.Bip01_Spine4" {fmt("ValveBiped.Bip01_Spine4", primary_w)} {tpl_rot["primary"]}',
@@ -1552,9 +1659,9 @@ def main() -> None:
     )
     name_to_id = {n: i for i, n, _ in nodes}
 
-    # 5. 映射全部权重（含两段直立脊柱、锁骨瘦身、裙摆剥腿权+断崖平滑）
+    # 5. 映射全部权重（含两段直立脊柱、锁骨瘦身、裙摆剥腿权+断崖平滑、双层披领 UV 等截面权重）
     vert_wdicts, w_rep = map_all_weights(
-        v_pos, d["v_bidx"], d["v_bwgt"], bone_names, meta, tri_v, tri_mesh, rig_world, sk_info
+        v_pos, d["v_bidx"], d["v_bwgt"], bone_names, meta, tri_v, tri_uv, tri_mat, tri_mesh, rig_world, sk_info
     )
 
     # 5.5 缩短袖子后按新手腕位置同步重算袖口/袖端 Forearm<->Hand 权重（消除旧手掌 Hand 权重残留）

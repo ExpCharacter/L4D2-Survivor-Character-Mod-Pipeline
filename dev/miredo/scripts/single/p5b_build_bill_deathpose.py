@@ -24,9 +24,11 @@ EXPECTED_3P_TRIS = 133184
 # 米蕾朵专属二级骨微调（叠加在公共库 get_default_sitting_pose 靠墙屈膝静坐预设之上）
 # MDL 空间：+X 朝前，+Y 朝左，+Z 朝上；Pelvis 已后仰 -13° 贴靠 x=0 背墙
 MIREDO_SECONDARY_BONE_ROTS: dict[str, tuple[float, float, float]] = {
-    # 0) 护露肩水手披领 VRD 骨（纯下垂 + 柔和前摆、0° 滚转，防止坐姿披领穿胸衣或牛角翘角）
-    "miredo_cape_l": (-40.0, 0.0, -14.0),
-    "miredo_cape_r": (40.0, 0.0, 14.0),
+    # 0) 双层护露肩水手披领 VRD 骨（内环纯下垂零前摆、外环下垂+柔和前摆，0° 滚转，防止坐姿披领穿胸衣或牛角翘角）
+    "miredo_cape_l":    (-40.0, 0.0, -14.0),
+    "miredo_cape_r":    (40.0, 0.0, 14.0),
+    "miredo_cape_in_l": (-34.0, 0.0, 0.0),
+    "miredo_cape_in_r": (34.0, 0.0, 0.0),
 
     # 1) 8 链蓬松短裙（r0/r1 正前左/右, r2/r3 前侧左/右, r4/r5 后侧左/右, r6/r7 正后左/右）
     "miredo_skirt_r0": (2.0, -52.0, 2.0),
@@ -89,8 +91,6 @@ MIREDO_SECONDARY_BONE_ROTS: dict[str, tuple[float, float, float]] = {
     "miredo_sidehair_r": (-6.0, -10.0, 0.0),
     "miredo_ear_l_1":    (4.0, 6.0, 0.0),
     "miredo_ear_r_1":    (-4.0, 6.0, 0.0),
-    "miredo_hatrib_1":   (8.0, -14.0, -8.0),
-    "miredo_hatrib_2":   (6.0, -10.0, -4.0),
     "miredo_bag":        (-10.0, -34.0, -4.0),
 }
 

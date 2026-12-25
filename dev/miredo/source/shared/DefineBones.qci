@@ -69,8 +69,10 @@ $definebone "ValveBiped.Bip01_R_Wrist" "ValveBiped.Bip01_R_Forearm" 7.162586 0.0
 $definebone "ValveBiped.Bip01_R_Ulna" "ValveBiped.Bip01_R_Forearm" 4.213286 0.000000 0.000000 -0.000000 -0.000000 29.381390 0 0 0 0 0 0
 $definebone "miredo_foot_l" "ValveBiped.Bip01_L_Calf" 15.467176 1.127396 0.000000 -0.000000 -71.065674 -0.000000 0 0 0 0 0 0
 $definebone "miredo_foot_r" "ValveBiped.Bip01_R_Calf" 15.467176 1.127396 0.000000 -0.000000 -71.065674 -0.000000 0 0 0 0 0 0
-$definebone "miredo_cape_l" "ValveBiped.Bip01_L_Clavicle" 2.116878 0.157521 0.842618 0.000000 -0.000000 0.000000 0 0 0 0 0 0
-$definebone "miredo_cape_r" "ValveBiped.Bip01_R_Clavicle" 2.119511 0.175402 -0.832406 -0.000000 -0.000000 0.000000 0 0 0 0 0 0
+$definebone "miredo_cape_l" "ValveBiped.Bip01_L_Clavicle" 2.116878 0.157521 0.842618 37.958511 17.212569 -17.056667 0 0 0 0 0 0
+$definebone "miredo_cape_r" "ValveBiped.Bip01_R_Clavicle" 2.119511 0.175402 -0.832406 -45.495313 9.082069 17.749660 0 0 0 0 0 0
+$definebone "miredo_cape_in_l" "ValveBiped.Bip01_L_Clavicle" 2.116878 0.157521 0.842618 0.720151 22.551791 -8.090737 0 0 0 0 0 0
+$definebone "miredo_cape_in_r" "ValveBiped.Bip01_R_Clavicle" 2.119511 0.175402 -0.832406 -1.182986 22.558895 7.927158 0 0 0 0 0 0
 $definebone "miredo_skirt_r0" "ValveBiped.Bip01_Pelvis" 2.329387 5.153044 4.025920 -0.000000 0.000000 0.000000 0 0 0 0 0 0
 $definebone "miredo_skirt_h0" "miredo_skirt_r0" 0.421574 -2.611941 0.728726 -75.596090 49.854757 34.160883 0 0 0 0 0 0
 $definebone "miredo_skirt_r1" "ValveBiped.Bip01_Pelvis" -2.329371 5.153049 4.025911 -0.000000 0.000000 0.000000 0 0 0 0 0 0
@@ -124,6 +126,4 @@ $definebone "miredo_hairback_r2_3" "miredo_hairback_r2_2" -0.000000 0.000000 5.7
 $definebone "miredo_sidehair_l" "ValveBiped.Bip01_Head1" 0.508845 -1.831831 -4.007099 66.735143 145.173653 -36.936110 0 0 0 0 0 0
 $definebone "miredo_sidehair_r" "ValveBiped.Bip01_Head1" 0.508843 -1.831853 4.007089 -66.735213 145.174705 -143.064991 0 0 0 0 0 0
 $definebone "miredo_ahoge" "ValveBiped.Bip01_Head1" 9.546462 -1.175888 0.066539 43.235922 -100.170362 -97.317419 0 0 0 0 0 0
-$definebone "miredo_hatrib_1" "ValveBiped.Bip01_Head1" 6.314788 7.117434 1.080384 0.754394 -104.207252 95.375187 0 0 0 0 0 0
-$definebone "miredo_hatrib_2" "ValveBiped.Bip01_Head1" 6.307559 7.069063 2.293869 -0.644940 -97.712458 85.864355 0 0 0 0 0 0
 $definebone "miredo_bag" "ValveBiped.Bip01_Pelvis" -4.550120 5.286801 4.241335 -21.481096 42.383671 -37.860195 0 0 0 0 0 0

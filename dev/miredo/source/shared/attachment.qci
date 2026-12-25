@@ -7,7 +7,7 @@ $attachment "legR_B" "ValveBiped.Bip01_R_Thigh" 7.054210 0.000000 0.000000 rotat
 $attachment "molotov" "ValveBiped.Bip01_Pelvis" 6.91 2.80 -1.00 rotate 26.07 5.23 -89.64
 $attachment "pills" "ValveBiped.Bip01_Pelvis" -6.69 3.00 -2.20 rotate -0.71 177.48 91.57
 $attachment "grenade" "ValveBiped.Bip01_Pelvis" 6.71 3.00 1.60 rotate 0 0 -90
-$attachment "pistol" "ValveBiped.Bip01_R_Thigh" 4.00 -0.50 -5.64 rotate -3.66 -0.47 91.7
+$attachment "pistol" "ValveBiped.Bip01_R_Thigh" 0.45 2.25 -3.00 rotate -5.50 3.00 92.00
 $attachment "eholster" "ValveBiped.Bip01_L_Thigh" 4.00 -0.50 5.20 rotate 9.47 -92.11 96.80
 $attachment "primary" "ValveBiped.Bip01_Spine4" 1.21 -8.46 -2.00 rotate -15.77 -173.22 167.93
 $attachment "medkit" "ValveBiped.Bip01_Spine4" -0.10 -8.62 -0.00 rotate 5.03 88.01 0

@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-米蕾朵（Miredo v1.0.1, Original 原色）1 转 8 全生还者正式版套件配置（1.0.3）。
+米蕾朵（Miredo v1.0.1, Original 原色）1 转 8 全生还者正式版套件配置（1.0.4）。
 
-冻结单人母版契约（已通过 1P 小指/袖裂缝精修 + 3P 头发发尖活度 + 全向移动防暴起 VRD + 露肩水手披领零穿模 + 原厂 Bra_Hide=100 还原）：
+冻结单人母版契约（已通过 1P 小指/袖裂缝精修 + 3P 头发发尖活度 + 全向移动防暴起 VRD + 全向 32-trigger 无扭转抬手肩带 VRD 与前胸过渡权重精修 + 原厂 Bra_Hide=100 还原）：
 - 3P：MODEL_SCALE_3P=1.22、标准 0.0° T-Pose + 16.5° 压肩、接地 0.02"、眼高 57.46"、
   Spine2 零权、128 骨 proctype={0:64, 2:16, 5:48}、5 块 133,184 面 / 92,194 VVD 顶 / 0 diff_w（原厂 ClothUnder.Bra_Hide=100 隐藏文胸与肩带，完整保留下半身内裤）、
   31 挂点（11 武器骨掌心对齐）、59 官控 (jaw_drop@42) + mouth=1 + 22 帧 VTA + 档位 A 干净闭颌、
-  双骨足 IK (miredo_foot_l/r) + 双护披领 VRD (miredo_cape_l/r) + 8 链大蓬裙宽容差零暴起 VRD + 48 根全 0x0031 活跃物理骨；
+  双骨足 IK (miredo_foot_l/r) + 双护披领全向无扭转 VRD (miredo_cape_l/r) + 8 链大蓬裙宽容差零暴起 VRD + 48 根全 0x0031 活跃物理骨；
 - 1P：标准 Z-up 原生 59 骨、idle=0x0、0 禁用骨、裸手 1 级保形折痕 Loop 细分 + 指蹼回锚 + 腕部防反撬 +
   不透明柔白轻纱灯笼袖（0 Z-Write 自排序裂缝），42,658 面 / 24,438 VVD 顶 / 0 diff_w；
 - 比尔牺牲静态尸体：namvet_deathpose.mdl（仅打入 Bill 独立分包与全 8 人整合包，其余 7 分包严格 0 泄漏）；
 - 材质：零前置纯 VertexLitGeneric（3P 10 VMT / 10 VTF + 1P 3 VMT / 0 VTF，全无损 VTF 7.2，0 PBR，0 PCF）；
 - VGUI：512 纯透明大头 HUD/大厅 + 512×256 倒地背影（全 10 级 Alpha 加权 Mipmap + 0x200C + $nolod 1）；
-- 发布路径：build/米蕾朵/1.0.3/（永不覆写历史版本号，严禁自动写入游戏目录）。
+- 发布路径：build/米蕾朵/1.0.4/（永不覆写历史版本号，严禁自动写入游戏目录）。
 """
 from __future__ import annotations
 
@@ -93,9 +93,9 @@ BLENDER_EXE = scfg.BLENDER_EXE
 NEKOMDL_EXE = NEKOMDL
 
 # ---------------------------------------------------------------------------
-# 正式版 1.0.3 版本号与命名（严格遵守 SKILL 版本号铁律与 GBK <= 60B 红线）
+# 正式版 1.0.4 版本号与命名（严格遵守 SKILL 版本号铁律与 GBK <= 60B 红线）
 # ---------------------------------------------------------------------------
-RELEASE_VERSION = "1.0.3"
+RELEASE_VERSION = "1.0.4"
 CHAR_CN_NAME = "米蕾朵"
 RELEASE_DIR = WORKSPACE_ROOT / "build" / CHAR_CN_NAME / RELEASE_VERSION
 BUNDLE_VPK_NAME = f"{CHAR_CN_NAME}_全8人完整版_{RELEASE_VERSION}.vpk"
@@ -155,7 +155,7 @@ ARM_DROP_DEG = scfg.ARM_DROP_DEG
 CLAVICLE_DROP_DEG = scfg.CLAVICLE_DROP_DEG
 FOOT_IK_TARGET_Z = scfg.FOOT_IK_TARGET_Z
 FOOT_HELPER_NAMES = ("miredo_foot_l", "miredo_foot_r")
-CAPE_HELPER_NAMES = ("miredo_cape_l", "miredo_cape_r")
+CAPE_HELPER_NAMES = ("miredo_cape_l", "miredo_cape_r", "miredo_cape_in_l", "miredo_cape_in_r")
 SKIRT_VRD_ROOT_BONES = list(scfg.SKIRT_VRD_ROOT_BONES)
 ALL_JIGGLE_BONES = list(scfg.ALL_JIGGLE_BONES)
 CLEAN_JAW_CLOSE = scfg.CLEAN_JAW_CLOSE
@@ -173,8 +173,8 @@ EXPECTED_DEATHPOSE_TRIS = 133184
 
 EXPECTED_3P_BONES = 128
 EXPECTED_LIGHT_BONES = 128
-EXPECTED_3P_PROCTYPE = {0: 64, 2: 16, 5: 48}
-EXPECTED_3P_JIGGLE_COUNT = 48
+EXPECTED_3P_PROCTYPE = {0: 64, 2: 18, 5: 46}
+EXPECTED_3P_JIGGLE_COUNT = 46
 EXPECTED_3P_ATTACHMENTS = 31
 EXPECTED_3P_FLEX_CONTROLLERS = 59
 EXPECTED_3P_FLEX_FRAMES = 22

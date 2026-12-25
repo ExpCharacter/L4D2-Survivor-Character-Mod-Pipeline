@@ -198,10 +198,15 @@ FOOT_HELPER_BONES = [
     ("miredo_foot_r", "ValveBiped.Bip01_R_Calf", "ValveBiped.Bip01_R_Foot"),
 ]
 
-# 2 根护水手披领 VRD 矫正骨（挂于 L/R_Clavicle，枢纽对齐 L/R_UpperArm，1:1 复刻原厂 ShoulderMix 无 LBS 塌陷）
+# 4 根护水手披领 VRD 矫正骨（挂于 L/R_Clavicle，枢纽对齐 L/R_UpperArm，
+# 1:1 复刻原厂 Miredo.prefab __SodeNoTwist + __SodeAxisSplit(NT_XOnly) 双层解耦机制：
+#   - miredo_cape_in_{l,r}: 内环单轴 Elev-Only（仅上下抬放、0 前摆、0 自转），保护前胸/内侧零撕裂且举枪零凹抹胸；
+#   - miredo_cape_{l,r}:    外环全 3D 纯 Swing（步枪/双枪/手枪 100% 跟手包袖零穿模）！）
 CAPE_HELPER_BONES = [
-    ("miredo_cape_l", "ValveBiped.Bip01_L_Clavicle", "ValveBiped.Bip01_L_UpperArm"),
-    ("miredo_cape_r", "ValveBiped.Bip01_R_Clavicle", "ValveBiped.Bip01_R_UpperArm"),
+    ("miredo_cape_l",    "ValveBiped.Bip01_L_Clavicle", "ValveBiped.Bip01_L_UpperArm"),
+    ("miredo_cape_r",    "ValveBiped.Bip01_R_Clavicle", "ValveBiped.Bip01_R_UpperArm"),
+    ("miredo_cape_in_l", "ValveBiped.Bip01_L_Clavicle", "ValveBiped.Bip01_L_UpperArm"),
+    ("miredo_cape_in_r", "ValveBiped.Bip01_R_Clavicle", "ValveBiped.Bip01_R_UpperArm"),
 ]
 
 # 1) 8 链护裙 VRD 根骨 + 8 链下游物理骨 = 16 骨
@@ -237,10 +242,10 @@ HAIRBACK_BONES = [
     for seg in (1, 2, 3)
 ]
 
-# 7) 颊侧长鬓角 (2) + 呆毛 (1) + 贝雷帽飘带 (2) + 小老鼠斜挎包本体 (1) = 6 骨
+# 7) 颊侧长鬓角 (2) + 呆毛 (1) + 小老鼠斜挎包本体 (1) = 4 骨（原贝雷帽 2 根 79 顶小装饰飘带并回 Head1，腾出 2 骨给双层护披领内环）
 SIDEHAIR_BONES = ["miredo_sidehair_l", "miredo_sidehair_r"]
 AHOGE_BONES = ["miredo_ahoge"]
-HATRIB_BONES = ["miredo_hatrib_1", "miredo_hatrib_2"]
+HATRIB_BONES: list[str] = []
 BAG_BONES = ["miredo_bag"]
 
 ALL_56_SEC_BONES = (
@@ -255,8 +260,8 @@ ALL_56_SEC_BONES = (
     + HATRIB_BONES
     + BAG_BONES
 )
-assert len(ALL_56_SEC_BONES) == 56, f"Expected 56 sec bones, got {len(ALL_56_SEC_BONES)}"
-assert len(set(ALL_56_SEC_BONES)) == 56
+assert len(ALL_56_SEC_BONES) == 54, f"Expected 54 sec bones, got {len(ALL_56_SEC_BONES)}"
+assert len(set(ALL_56_SEC_BONES)) == 54
 
 SEC_PARENT_MAP: dict[str, str] = {}
 for _i in range(8):
@@ -287,20 +292,18 @@ for _ck in HAIRBACK_CHAIN_KEYS:
 SEC_PARENT_MAP["miredo_sidehair_l"] = "ValveBiped.Bip01_Head1"
 SEC_PARENT_MAP["miredo_sidehair_r"] = "ValveBiped.Bip01_Head1"
 SEC_PARENT_MAP["miredo_ahoge"] = "ValveBiped.Bip01_Head1"
-SEC_PARENT_MAP["miredo_hatrib_1"] = "ValveBiped.Bip01_Head1"
-SEC_PARENT_MAP["miredo_hatrib_2"] = "ValveBiped.Bip01_Head1"
 SEC_PARENT_MAP["miredo_bag"] = "ValveBiped.Bip01_Pelvis"
 
 assert set(SEC_PARENT_MAP.keys()) == set(ALL_56_SEC_BONES)
 
-# P3 VRD: 4 前臂 + 2 足 IK + 2 护披领 + 8 护裙根 = 16 根
-# P4 Jiggle: 56 - 8 = 48 根（8 护裙下摆 + 4 后飘带 + 5 猫尾 + 4 猫耳 + 6 双马尾 + 15 后发 + 2 鬓角 + 1 呆毛 + 2 帽飘带 + 1 小老鼠包）
+# P3 VRD: 4 前臂 + 2 足 IK + 4 双层护披领 + 8 护裙根 = 18 根
+# P4 Jiggle: 54 - 8 = 46 根（8 护裙下摆 + 4 后飘带 + 5 猫尾 + 4 猫耳 + 6 双马尾 + 15 后发 + 2 鬓角 + 1 呆毛 + 1 小老鼠包）
 ALL_JIGGLE_BONES = [b for b in ALL_56_SEC_BONES if b not in set(SKIRT_VRD_ROOT_BONES)]
-assert len(ALL_JIGGLE_BONES) == 48, f"Expected 48 jiggle bones, got {len(ALL_JIGGLE_BONES)}"
+assert len(ALL_JIGGLE_BONES) == 46, f"Expected 46 jiggle bones, got {len(ALL_JIGGLE_BONES)}"
 
 EXPECTED_3P_PROCTYPE_BASE = {0: 128}
-EXPECTED_3P_PROCTYPE_VRD = {0: 112, 2: 16}
-EXPECTED_3P_PROCTYPE_REMAKE = {0: 64, 2: 16, 5: 48}
+EXPECTED_3P_PROCTYPE_VRD = {0: 110, 2: 18}
+EXPECTED_3P_PROCTYPE_REMAKE = {0: 64, 2: 18, 5: 46}
 
 # Metadata（严格遵守门禁 2 与规划文档）
 ADDON_AUTHOR = "Gemini Neon"

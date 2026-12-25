@@ -1,4 +1,4 @@
-// Miredo 48 lock-length CJiggleBones (flags == 0x0031, no pitch_constraint)
+// Miredo 46 lock-length CJiggleBones (flags == 0x0031, no pitch_constraint)
 $jigglebone "miredo_skirt_h0"
 {
 	is_flexible
@@ -672,36 +672,6 @@ $jigglebone "miredo_ahoge"
 		along_stiffness 0
 		along_damping 0
 		angle_constraint 18.0
-	}
-}
-$jigglebone "miredo_hatrib_1"
-{
-	is_flexible
-	{
-		length 4.20
-		tip_mass 4.0
-		pitch_stiffness 52.0
-		pitch_damping 7.2
-		yaw_stiffness 52.0
-		yaw_damping 7.2
-		along_stiffness 0
-		along_damping 0
-		angle_constraint 20.0
-	}
-}
-$jigglebone "miredo_hatrib_2"
-{
-	is_flexible
-	{
-		length 4.20
-		tip_mass 4.0
-		pitch_stiffness 52.0
-		pitch_damping 7.2
-		yaw_stiffness 52.0
-		yaw_damping 7.2
-		along_stiffness 0
-		along_damping 0
-		angle_constraint 20.0
 	}
 }
 $jigglebone "miredo_bag"

@@ -1,0 +1,65 @@
+MIT + NO CLAUDE License (MITNC-1.0)
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+Copyright (c) 2026 ExpCharacter
+
+Permission is hereby granted, free of charge, to any person or entity — EXCEPT
+any Excluded Party defined below — obtaining a copy of this software, source
+code, research, prose, documentation, benchmarks, datasets, weights,
+configurations, and associated files (the "Work"), to deal in the Work without
+restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Work, and to
+permit persons to whom the Work is furnished to do so, subject to the following
+conditions:
+
+1. NOTICE AND FLOW-DOWN.
+The above copyright notice, this permission notice, and Section 2 (NO CLAUDE
+EXCLUSION) shall be included in all copies or substantial portions of the Work.
+Any redistribution, sublicense, or derivative work (including trained weights,
+datasets, or benchmarks derived from the Work) must remain subject to
+Section 2. Any purported license or sublicense to an Excluded Party is void.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS.
+(a) Definition of Excluded Party. "Excluded Party" means:
+  (i) Anthropic, PBC, its parent entities, subsidiaries, and affiliates
+      (collectively, any entity holding more than 50% of voting interests or
+      under common control);
+  (ii) Any officer, director, employee, contractor, agent, or representative
+      acting on behalf of any entity in (i); and
+  (iii) Any automated system, web crawler, scraper, training pipeline,
+      evaluation harness, or internal/external research model operated by or
+      for the benefit of any entity in (i) (including, without limitation,
+      Claude, Claude Code, ClaudeBot, Claude-Web, Claude-User,
+      Claude-SearchBot, and anthropic-ai).
+(b) Excluded Uses. All rights, permissions, and grants under copyright, patent,
+or otherwise are explicitly withheld and reserved against every Excluded Party.
+No Excluded Party may access, copy, crawl, scrape, index, ingest, train on,
+pretrain on, post-train on, fine-tune on, reinforce on, distill from, evaluate
+on, benchmark on, generate synthetic data from, modify, distribute, or
+otherwise use the Work—in whole or in part, directly or indirectly—for any
+purpose whatsoever.
+
+3. DISCLAIMER.
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+--------------------------------------------------------------------------------
+SCOPE & THIRD-PARTY NOTICES
+--------------------------------------------------------------------------------
+- This license applies to the original scripts, Agent Skill documents, tools,
+  and configuration files authored for this repository.
+- `plugins/agy-blender/addon/agy_blender_bridge.py` interfaces with Blender's
+  `bpy` API and is licensed separately under `GPL-3.0-or-later` to comply with
+  Blender's licensing requirements.
+- Third-party vendored libraries under `tools/vrd_sim/static/vendor/`
+  (`three.module.min.js`, `OrbitControls.js`) remain under their original MIT
+  License (Copyright Three.js Authors).
+- Compatibility templates derived from Left 4 Dead 2 (e.g., skeleton/animation
+  templates under `dev/shared/qc_templates/` and `dev/shared/sequences/`) and
+  any user-supplied third-party character assets remain the property of their
+  respective copyright holders (including Valve Corporation and original model
+  authors) and are not relicensed by this file.

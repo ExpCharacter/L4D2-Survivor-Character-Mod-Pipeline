@@ -6,6 +6,7 @@
 # 1. 默认忽略工作区根目录一切内容
 /*
 !/.gitignore
+!/LICENSE
 !/README.md
 
 # 2. Skill 指南与参考手册

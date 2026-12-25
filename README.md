@@ -65,7 +65,8 @@
 │   ├── foot_ik_kit.py                            # 双骨隔离足 IK 与 1:1 Source 仿真器 ModRigSim
 │   ├── skirt_vrd_tuner.py                        # 护裙根骨归零、B-Spline VRD 生成与 13 姿 3D 穿模离线门禁
 │   └── vrd_sim/                                  # Three.js 交互式 VRD / Jigglebone 实时调参器
-├── .gitignore                                    
+├── .gitignore
+├── LICENSE
 └── README.md
 ```
 
@@ -145,3 +146,15 @@ python tools/vrd_sim/server.py
 2. **先备份再改**：任何重跑 VRD / 物理骨或覆写工程文件前，先备份至工程内 `rollback/`。
 3. **成品验收前不碰游戏目录**：离线 10 道硬门禁与视觉终审未全部通过前，严禁写入 `left4dead2\addons\` 或 `addonlist.txt`。
 4. **`addonlist.txt` 编码规范**：部署时确认游戏进程已退出，务必使用 **`gbk` / `gb18030` 无 BOM + `LF`** 读写 `addonlist.txt`（避免 UTF-8 覆写导致中文乱码与全部禁用 Mod 被误启用）。
+
+---
+
+## 许可协议（License）
+
+本仓库原创脚本、工具、Agent Skill 文档与配置默认采用 **[MIT + NO CLAUDE License (MITNC-1.0)](./LICENSE)**（`LicenseRef-MITNC-1.0`）：
+
+- 允许个人与社区自由使用、修改、分发，但明确排除 Anthropic / Claude（含其模型、爬虫与训练管线）使用。
+- **权属范围说明**：
+  - [plugins/agy-blender/addon/agy_blender_bridge.py](./plugins/agy-blender/addon/agy_blender_bridge.py) 因调用 Blender `bpy` API，依 Blender 许可规则单独遵循 **`GPL-3.0-or-later`**；
+  - `tools/vrd_sim/static/vendor/` 下的 Three.js 组件沿用其原 **MIT License**；
+  - `dev/shared/qc_templates/`、`dev/shared/sequences/` 中的 L4D2 游戏兼容模板及使用者自行导入的源模型资产各自归属原版权方，不受本文件二次授权。

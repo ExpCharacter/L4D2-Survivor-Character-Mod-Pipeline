@@ -30,6 +30,9 @@
 - **切忌全员纯 PBR**：纯 PBR 漫反射在 `N·L <= 0` 硬截断，白天强侧光下脸部会出现 6:1 阴阳脸；
 - **正确混搭**：**3P/1P 皮肤与脸部坚持 `VertexLitGeneric (Half-Lambert + lightwarp_anime_skin)`** 并配与 PBR 衣料等值的 `$EmissiveBlendStrength "0.030"`（根治黑夜“衣亮脸黑”）；衣料/金属/头发/翅膀走 NekoShader `PBR`（`$emissiontint "[0.030 0.030 0.030]"`）；描边与眼高光走 `UnlitGeneric`；并在 `使用说明.txt` 写明依赖 NekoShader。
 
+> [!WARNING]
+> **`NekoToon` 远景线条变粗踩坑排雷（`game_shader_generic_neko.dll` 反汇编实锤）**：若个别部位使用 `NekoToon`，虽然其参数表把 `$OUTLINE` 标为 `'0'`，但 `CNekoToon::OnInitShaderParams` 在 VMT **未显式声明**时会强行设 `$Outline = 1`（并启用默认 `$OutlineThickness "0.05"` + **`$OutlineFixedThickness "1"` 屏幕空间固定像素宽、无透视缩小** + 纯黑 `[0 0 0]`），导致近景正常、稍微走远后下巴/嘴巴/发束边缘线条明显变粗发黑（同函数还会将未声明的 `$RimLight` 强行置 `1`）。不需要描边时**必须显式写 `"$Outline" "0"`**（脸/眉/眼同步显式写 `"$RimLight" "0"`）；若确需描边须设 `"$OutlineFixedThickness" "0"` 并调细厚度。
+
 ---
 
 ## 2. 材质槽压缩、透明分级、AL 叠壳与共面消闪

@@ -3,7 +3,7 @@
 通用示例预览 3：编译态面部 Flex 字节码等价预览（说话元音、待机/轻度战斗闭颌与眨眼防穿皮）。
 
 原理：直接执行编译态 .mdl 内真实的 `flex_rules` 字节码（pack_pipeline_kit.eval_mdl_flex_rules），
-将求值出的 22 帧 VTA 权重传入 Blender 渲染，1:1 等价预览游戏内说话口型与闭颌策略（档位 A vs 档位 B）。
+将求值出的 22 帧 VTA 权重传入 Blender 渲染，1:1 等价预览游戏内说话口型与官模级干净闭颌门控效果。
 
 用法：
     python preview_3p_face_flex_phonemes.py --input <game_dir_or_vpk> --role zoey --out <out_dir>

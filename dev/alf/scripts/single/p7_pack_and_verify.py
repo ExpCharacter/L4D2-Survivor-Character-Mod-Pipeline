@@ -4,7 +4,7 @@ P7 成品封包、解包全量二进制硬门禁总审与视觉终审：《白�
 
 核心职责：
 1. 生成严格符合门禁 2 规范的 UTF-8 无 BOM addoninfo.txt（省略 addontagline，固定 addonContent_Survivor 1，
-   addontitle/addonDescription 仅写 "阿芙替换佐伊"，addonauthor "Gemini 4 Neon"）；
+   addontitle/addonDescription 仅写 "阿芙替换佐伊"，addonauthor "Gemini Neon"）；
 2. 通过纯 ASCII 临时暂存目录调用官方 vpk.exe 封包，再移动发布至 build/阿芙/beta1/阿芙_Zoey_beta1.vpk
    （GBK 文件名 <= 60B，严禁自动写入游戏 addons/ 或触碰 addonlist.txt）；
 3. 直接从成品 VPK 解包至 _vpk_verify_extracted/，运行全量二进制硬门禁总审：

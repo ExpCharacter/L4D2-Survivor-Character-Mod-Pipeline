@@ -95,10 +95,15 @@ BLENDER_EXE = scfg.BLENDER_EXE
 NEKOMDL_EXE = NEKOMDL
 
 # ---------------------------------------------------------------------------
-# 1.1.1 保持版本号：保留右后腰贴腰带方案 A 全部 29 挂点，新增第三人称全 15 种近战武器手持位置校准
-# （11 根武器骨握拳口袋差值对齐 + weapon_bone / L_weapon_bone 双挂点，共 31 挂点）。
+# 1.1.9 正式版（严格基于 1.1.7 手模基线 + §3.1 指蹼鞍点/虎口零跨指污染防拉伸修复 + §7.4 宽袖水密清零 Forearm 修复）：
+# - 100% 保留 1.1.7 全部 3P/过场/比尔尸体模型、31 挂点与近战握持、全部 3P 材质（D2_C3 樱粉发 + 1.1.5 瓷白粉桃肌 + 混合 PBR）、
+#   全部 5 份 1P VMT 与 512 VGUI 零变动，且 1P 16,670 顶点 / 28,496 三角面几何与 1.1.7 严格一致（max_3d_nn_diff <= 2.5e-5"）；
+# - 1P 权重精准升级：
+#   1) §3.1 解剖指蹼正中鞍点回锚（掌心 Hand 0.466~0.552 对称 50/50 两指过渡，保护独立指干零葫芦收腰）+ 虎口 F0-F1..4 跨指污染 110 -> 0；
+#   2) §7.4 测试项修复：0 切开 / 0 收缩 / 0 新增内衬，全袖体 Forearm 权重清零 (0.000000)，puff_stripe & inner_cap 沿 t∈[0.20,0.825]
+#      线性过渡 Forearm_driven -> Driven_ulna 并与翻边袖口接缝环逐点同权，三流派武器 (流派A/B/C + Hand Tester) 零脱轴零月牙缝零麻花扭曲。
 # ---------------------------------------------------------------------------
-RELEASE_VERSION = "1.1.1"
+RELEASE_VERSION = "1.1.9"
 CHAR_CN_NAME = "阿芙"
 RELEASE_DIR = WORKSPACE_ROOT / "build" / CHAR_CN_NAME / RELEASE_VERSION
 BUNDLE_VPK_NAME = f"{CHAR_CN_NAME}_全8人完整版_{RELEASE_VERSION}.vpk"
@@ -205,9 +210,9 @@ EXPECTED_1P_PROCTYPE = {0: 59}
 EXPECTED_1P_VVD_VERTS = 16670
 EXPECTED_1P_TRIS = 28496
 
-# 混合 PBR 材质规格（H0 初版动漫头发 + C1 PBR 服装/配饰/头饰 + 白桃瓷白皮肤）
+# 混合 PBR 材质规格（1.1.2 方案 A：VLG 樱粉发 + lightwarp_hair + hair_n + 方案 A 混合 PBR 服装/配饰/白丝/头饰 + 瓷润肤色）
 EXPECTED_3P_VMT_COUNT = 16
-EXPECTED_3P_VTF_COUNT = 25
+EXPECTED_3P_VTF_COUNT = 27
 EXPECTED_3P_SHADER_DIST = {"pbr": 7, "vertexlitgeneric": 7, "unlitgeneric": 2}
 EXPECTED_1P_VMT_COUNT = 5
 EXPECTED_1P_VTF_COUNT = 0
@@ -225,7 +230,7 @@ VGUI_SIZES = {
     "incap": (512, 256),
 }
 
-ADDON_AUTHOR = scfg.ADDON_AUTHOR  # "Gemini 4 Neon"
+ADDON_AUTHOR = scfg.ADDON_AUTHOR  # "Gemini Neon"
 
 
 def expected_total_seqs(spec: SurvivorSpec) -> int:

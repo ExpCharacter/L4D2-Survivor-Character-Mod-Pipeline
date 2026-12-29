@@ -48,13 +48,14 @@
 2. **护裙根骨静姿局部旋转归零（反半球物理免疫）**：
    - Source 1 / `nekomdl` 在 `MatrixQuaternion` 转换中，若骨骼静姿局部矩阵迹 `tr0` 接近 0 或为负，大角度外掀极易落入负分支导致四元数反号（`w < 0`），进游戏引发裙片瞬间反转炸裂；
    - **物理免疫解法**：调用 `zero_skirt_root_rotations_in_smds()` 将全部挂于 `Pelvis` 的护裙根骨静姿局部旋转归零为 **`R'_B = I`（`tr0 = +3.00`）**，同步将其直接子骨局部 `(pos, rot)` 左乘 `R_B`（SMD 顶点坐标逐字节不动，VVD 零漂移）；
-   - 再按裙型调用同库的 `build_forearm_pronation_vrd_lines()`、`build_forward_fold_skirt_vrd_block()` / `build_1d_bspline_skirt_vrd_block(..., max_stand_leak_deg=0.60, extra_anchor_shifts=...)` 生成 VRD，编译后**同步过两道硬门禁**：`verify_all_skirt_and_foot_vrd_zero_neg_w()`（71 动画全员零负 `w`）与 **`audit_skirt_thigh_penetration()`**（13 姿编译态 3D 裙-腿穿模与零腿权重硬门禁）。归零后 `0°~115°` 任意外掀永远处于 `tr > 0` 正分支，100% 免疫反半球翻号。
+   - 再按裙型调用同库的 `build_forearm_pronation_vrd_lines()`、`solve_standing_locomotion_corridor_shields()`（全 16 方向站立走跑零位移走廊护盾）、`build_forward_fold_skirt_vrd_block()` / `build_1d_bspline_skirt_vrd_block(..., max_stand_leak_deg=0.60, extra_anchor_shifts=...)` 生成 VRD，编译后**同步过三道硬门禁**：`verify_all_skirt_and_foot_vrd_zero_neg_w()`（71 动画全员零负 `w`）、**`audit_skirt_16dir_locomotion_smoothness()`**（16 方向常规站立走跑防死区单帧暴起）与 **`audit_skirt_thigh_penetration()`**（13 姿编译态 3D 裙-腿穿模与零腿权重硬门禁）。归零后 `0°~115°` 任意外掀永远处于 `tr > 0` 正分支，100% 免疫反半球翻号。
 
 ### 2.2 严禁踩中的 VRD 两大死坑与权重污染防线
 
 1. **严禁单窄窗 `Center 0` 掉零抽搐，亦严禁超大容差零锚稀释与站姿漏翘**：
    - Source 1 `DoQuatInterpBone` 真实公式为线性加权 Nlerp：$y = \operatorname{Norm}(\sum \max(0, 1 - \theta_i/\text{tol}_i)\, q_i)$。若站立中性点 `tol` 过窄（如 `24°`），大腿跨出边界时分母 `w_sum` 骤降甚至跌零导致剧烈回弹抽搐！必须保证全姿态球面 `min(w_sum) >= 0.45`，杜绝 `< 30°` 针尖冲突触发器。
-   - **B-Spline 稀释与漏翘双坑**：在 1D B-Spline 配方中，**严禁**既放一个 `AOI = 179°` 的零锚（在深蹲 `95°~110°` 仍占 `10%~15%` 零权重把掀角拉矮十余度）又把 `28°/56°` 节点的 `tol` 放宽到 `86°~88°`（反扫 `0°` 站姿导致站立平白漏翘 `17°~24°`）；应使用 `node_phis` 逐段覆盖（如 11 节点 `[-40, -20, 0, 16, 32, 52, 74, 96, 116, 138, 160]`）使 `0°` 两侧负/零节点自然承接兜底、前向带掀角节点的 `tol` 不扫入 `0°`，并由 `build_1d_bspline_skirt_vrd_block(max_stand_leak_deg=0.60)` 硬断言绑定静姿 **`0.0°` 零漏翘**。
+   - **B-Spline 稀释与漏翘双坑**：在 1D B-Spline 配方中，**严禁**既放一个 `AOI = 179°` 的零锚（在深蹲 `95°~110°` 仍占 `10%~15%` 零权重把掀角拉矮十余度）又把 `28°/56°` 节点的 `tol` 放宽到 `86°~88°`（反扫 `0°` 站姿导致站立平白漏翘 `17°~24°`）；应使用 `node_phis` 逐段覆盖（如 8~11 节点）使 `0°` 两侧负/零节点自然承接兜底、前向带掀角节点的 `tol` 不扫入 `0°`，并由 `build_1d_bspline_skirt_vrd_block(max_stand_leak_deg=0.60)` 硬断言绑定静姿 **`0.0°` 零漏翘**。
+   - **严禁“窄零锚 + 宽深蹲锚倒挂”引发站立横移/斜跑单帧暴起（血泪实测暗坑！）**：当 1D B-Spline 为了控小跨步把站立零锚容差缩窄到 `18°~42°`、同时为了压 3D 穿模又在 `extra_anchors` 里塞入大批宽容差（`50°~64°`）大位移深蹲锚点时，端枪左移/左前跑/右走（`a_Run_RifleW/NW`、`a_Walk_RifleW/E`）中大腿虽几乎垂向向下，但因显著外展/扭转偏离静姿达 `65°~83°`，会彻底滑出 `42°` 零锚圈（`w_sum = 0`）并擦进远处深蹲触发器边缘（哪怕权重仅 `0.006`），在归一化后 **100% 独占分母**导致裙摆单帧从 `0°` 阶跃炸成 **`90°~116°` 扁平圆盘**！**标准根治解法**：① 使用 8 节点精简 B-Spline 腾出 trigger 预算（总量 `<= 32`）；② 调用公共库 **`solve_standing_locomotion_corridor_shields()`** 在 32 组站立走/跑/跛行 SO(3) 轨迹上自动求解零位移柔和护盾（采用 `default_dir_to_shield_cmds(fwd, out)` 三链方向投影，前裙响应正前抬、斜前裙响应 45° 斜外展、侧裙响应外展防右走侧漏大腿）；③ 收紧易被站立横移擦边的深蹲锚点容差（如 `qR_shotgun` / `qR_nw23` / `qL_w24` 压至 `14.5°~16°` 并在深蹲本体做角度补偿），确保全 16 方向常速走/跑 `min_ws >= 0.25` 零死区且蹲姿零削弱。
 2. **严禁对裙子网格刷腿部权重（含防平滑反向传染）+ 严禁前裙根部 Pelvis 死锁 + 防双层低铰链倒扣**：
    - 外层裙网格原则上 **`Thigh / Calf` 权重严格为 `0`**，避免被腿蒙皮拉出硬折；
    - **平滑反向传染暗坑**：在 P1 调用 `mesh_smd_kit.smooth_weight_cliffs()` 消除裙身权重断崖时，若裙子与安全裤/内裤/腰封共享边，普通邻域平滑会把 `L/R_Thigh` 权重反向传染给裙顶点！必须显式传入 **`strict_prefix_only=True`**（仅裙顶点入图参与扩散）与 **`forbidden_bones=("ValveBiped.Bip01_L_Thigh", "ValveBiped.Bip01_R_Thigh", "ValveBiped.Bip01_L_Calf", "ValveBiped.Bip01_R_Calf")`**，并在 P1 末尾硬断言全部纯裙顶点 `thigh_weight_leak_verts == 0`；
@@ -70,15 +71,18 @@
 | **方案 2：中长蓬裙 / 丝绸大摆裙** | 8–10 链环形分布：**5 紧凑梯度零锚 `[179, 68, 56, 46, 38]` + 6 重叠宽锥**（或空间多点温和托举：`WalkN 0°~17°` / `RunN 0°~27°` / `CrouchWalkN 15°~35°`，**切忌把走/跑压死导致深蹲暴起**）；侧后链深蹲收敛至 `0.3°~2.7°` 防翻盖 | **单节长摆臂低通滤波**：`L = 11.6"~15.8"`，**高 `tip_mass = 14 ~ 55`**，`k = 36~44`，`c = 6.0~7.8`（$\zeta \approx 0.45\text{-}0.51$），`ang = 14°~22°` | 下游高惯性低通滤波赋予“软布推开”余韵，避免 VRD 像硬板绕腰翻页；注意评估 `sag < 2.0°` 与奔跑风阻因子 $\sin(\Delta\theta_{\text{wind}}) = \frac{c V_\perp}{k L}$ 避免被风焊死贴腿 |
 | **方案 3：短百褶裙 / 直筒贴身短裙**（前置实测 `fwd_tilt < 10°` 或净空 `< 1.5"`） | **11 节点零泄漏 B-Spline**（如 `node_phis=[-40,-20,0,16,32,52,74,96,116,138,160]`，`0°` 绑定静姿严格 `0.0°` 零漏翘）；前侧收正弧形轴（`±15°`）；采全 `Rifle/Shotgun/Pistol_Crouching` + `CrouchWalk_RifleN/W/S` 真实四元数锚点并配蹲姿专属 `extra_anchor_shifts` 隐形前上微托举（锚点 `tol <= min(d_stand) - 3°`）；若净空 `< 1.3"` 致 `Calm_Pan`/`Stand_Rifle` 微跨步大腿顶裙，可加 `dp=0` 的站立跨步温和贴腿锚点（`10°~22°`，`tol <= d_rest - 1.5°`）；先清零裙摆权重断崖并锁死 `0` 腿权重 | 单节锁长 `0x0031`，前裙摆刚性稍高（`k=80~86, c=10, ang=12°`）抑重力回垂穿腿，后裙摆中偏轻（`tip_mass=2.5~3.5, k=48~58, ang=16°~18°`），短段长适配防 2.0 Hz 走路共振 | 彻底根治直筒短裙深蹲/蹲走前掀滞后与开衫倒扣，同时守住站立垂直自然不翘裙 |
 
-### 2.4 护裙 3D 穿模离线硬门禁与多蹲姿高机位红腿近景验收（有裙角色必过）
+### 2.4 护裙 3D 穿模、16 方向防横移暴起与多蹲姿高机位红腿近景验收（有裙角色必过）
 
-仅校验 `NO_ALIGN max_neg_w == 0` 只能保证 VRD 不翻号，**无法检测掀角是否够大、Pelvis 是否拉死或裙顶点是否被传染腿权**。所有有裙角色在 **P3 编译 `game_vrd/` 后** 与 **P7 从成品 VPK 解包后** 必须强制执行以下双验收：
+仅校验 `NO_ALIGN max_neg_w == 0` 只能保证 VRD 不翻号，**无法检测掀角是否够大、Pelvis 是否拉死、裙顶点是否被传染腿权，也无法检出站立横移/斜跑掉零单帧暴起**。所有有裙角色在 **P3 编译 `game_vrd/` 后** 与 **P7 从成品 VPK 解包后** 必须强制执行以下三验收：
 
-1. **离线 3D 穿模硬门禁（跨角色公共原语）**：调用 `skirt_vrd_tuner.audit_skirt_thigh_penetration(mdl_b, vvd_b, skirt_bone_prefixes=..., skin_materials=("skin",), require_zero_thigh_weight=True, ...)`，直读编译态 MDL+VVD（按材质分离纯净大腿皮肤顶点，零 SMD 依赖），对 13 组官方代表动作（`stand_calm` / `stand_rifle` / `run` / `crouch_core` / `crouch_extreme` / `crouch_walk`）运行完整 `ModRigSim` 3-权重 LBS 蒙皮，硬断言：
+1. **全 16 方向站立走/跑防死区暴起硬门禁（跨角色公共原语）**：调用 **`skirt_vrd_tuner.audit_skirt_16dir_locomotion_smoothness(mdl_b, vvd_b, skirt_bone_prefixes=...)`**，直读编译态 MDL+VVD 遍历全部 16 方向 `Run_Rifle*` / `Walk_Rifle*` 的每一帧，硬断言：
+   - 全 16 方向全帧 **`min_ws >= 0.20`**（彻底封杀 SO(3) 死区掉零与独苗放大暴起）；
+   - 常规 16 方向最大掀角 `<= 42°`、左移/右移焦点动画（`Run_RifleW/NW`、`Walk_RifleW/E`）最大掀角 `<= 30°`、单帧跳变 `<= 22°/fr`、横移最大位移 `<= 0.80"`（有大外跨动作时并辅以亮红大腿近景抽检防侧漏）。
+2. **离线 3D 穿模硬门禁（跨角色公共原语）**：调用 `skirt_vrd_tuner.audit_skirt_thigh_penetration(mdl_b, vvd_b, skirt_bone_prefixes=..., skin_materials=("skin",), require_zero_thigh_weight=True, ...)`，直读编译态 MDL+VVD（按材质分离纯净大腿皮肤顶点，零 SMD 依赖），对 13 组官方代表动作（`stand_calm` / `stand_rifle` / `run` / `crouch_core` / `crouch_extreme` / `crouch_walk`）运行完整 `ModRigSim` 3-权重 LBS 蒙皮，硬断言：
    - 纯裙（及挂裙外衣下摆）`thigh_weight_leak_verts == 0`；
    - `stand_calm` VRD 角度在受控范围内（大蓬裙 `<= 3°`，直筒贴身微跨步贴腿锚点 `<= 16°` 且绑定 `0° == 0.0°`）；
    - 核心下蹲（`Crouch_Pan` / `Rifle_Crouching`）与全向蹲走（`CrouchWalk_RifleN/W/S/E`）大腿圆柱陷入深度与穿模顶数在阈值内（通常核心蹲接近 `0"`、蹲走 `<= 0.50"`）。
-2. **多蹲姿 42"~46" 高机位红腿近景实拍验收（P3 强制）**：
+3. **多蹲姿 42"~46" 高机位红腿近景实拍验收（P3 强制）**：
    - 严禁仅凭 1 帧低机位（`27"`）远景 `@Idle_Crouching_Frying_Pan` 宣布护裙通过（远景平视极易被裙褶或武器遮挡穿模）；
    - P3 必须将大腿皮肤材质临时染成高对比亮红色，以 **`Z = 42"~46"` 高机位俯视近景**（配合原色裙摆与站立 `Calm_Pan` 全身对照）连拍至少 6 格：**`Calm_Pan` 站姿 + `Rifle_Crouching` + `Pistol_Crouching` + `Shotgun_Crouching` + `CrouchWalk_RifleN` + `CrouchWalk_RifleW`**，并用图像查看工具逐格亲眼核验 0 可见红腿穿出、无翻盖倒扣，方可进入 P4。
 3. **实机反直觉教训**：① 离线 BVH 若为了追求“手枪极限 130° 蹲 0 穿模”而强拉过激掀裙角，实机会丑成僵硬翻盖——优先保证常用步枪蹲/蹲走（`87°~90°`）自然零穿模；② 严禁为了修前裙蹲姿穿模而把前裙腰根顶点往后（`+Y`）硬内推（会造成明显腰下凹坑）。

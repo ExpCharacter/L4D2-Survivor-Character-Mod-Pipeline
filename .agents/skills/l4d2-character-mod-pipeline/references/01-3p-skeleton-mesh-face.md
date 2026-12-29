@@ -174,15 +174,9 @@ $mostlyopaque                       // 必填！含 $translucent 薄纱/翅膀�
   - QC 必须包含 `mouth 0 "mouth" "ValveBiped.Bip01_Head1" 0 1 0`、全部 **59 个 L4D2 官方 `flexcontroller`**（精确对齐 `right_lid_squinter`、`left_lid_squinter` 与 `jaw_drop@42`），以及 **`localvar` 互斥归一 + 完整 `%mouth = min(1, %mouth_open + %mouth_round*0.75 + %phoneme_ee*0.55 + %phoneme_oo*0.45 + %mouth_wide*0.30)`** 合成规则（缺 `%mouth` 联动或系数偏弱会导致实机“说话嘴不动”）；
   - 原生唇部 `dz` 偏小（如 `< 0.40"`）时须适度放大 VTA 开口位移并使 `jaw_drop` 系数达 `~1.05`，在 Blender 模拟 L4D2 实机台词典型权重 **`jaw_drop = 0.5 / 1.0`** 核验清晰可见张口；
   - 眼球 4 帧（`eyes_up/down/left/right`）绑定 `eyes_updown` / `eyes_rightleft`；`_light` 过场模型同步继承。
-- **嘴部闭合策略双档选配（不强制一刀切，按用户偏好选定）**：
-  - **背景成因（客观规律）**：L4D2 官方 `scenes.image` 中 Zoey 缺少 L4D2 四人的 `Serious` 闭嘴表情（说话 VCD 有 **68.6%** 拖尾 `gruff`/`smile`/`concerned` 等表情），且客户端无限 `LOOP` 的 `exp_idle_02/03`（Zoey）、`exp_angry_level_1`（Zoey/Louis/Rochelle）会在 **`jaw_drop == 0`** 时高权重驱动 `stretcher`、`part`、`mouth_drop`、`lower_lip`、`upper_raiser` 与 `jaw_clencher`。在二次元 22 帧 VTA 中，`mouth_open (A)`、`mouth_wide (E)`、`phoneme_ee (I)` 均带明显垂直开口，因此不同映射策略会呈现两种截然不同但各有拥趸的观感，立项或精修时**建议主动让用户二选一**：
-
-  | 策略档位 | 适用偏好与实机观感 | QC 映射做法 |
-  | :--- | :--- | :--- |
-  | **档位 A：官模级干净闭颌档** *(默认推荐，防“说完不闭嘴”)* | 说话元音饱满、**说完即闭、待机与轻度战斗无假张嘴**（Zoey/Louis/Rochelle `exp_idle`/`exp_angry_1` 严格 `0.0 mm` 闭颌，行为与官方生还者模型一致） | 保留 22 帧原生 `A/I/U/E/O` + 移植官模数学门控（下方标准模板）：补齐 `jaw_clencher` 下颌锁、`mouth_drop` 只随 `jaw_drop` 放大、`%jaw_gate` 隔离闭颌控制器对 `E/I` 开口帧直通 |
-  | **档位 B：二次元生动微张档** *(保留“微张/拖尾”可爱特性)* | 表情幅度更活泼饱满，Zoey/Louis/Rochelle 在待机、轻度战斗与说话拖尾时会带持续微张/半张嘴感（不少玩家觉得二次元角色这样更灵动可爱） | 保留宽松直通映射：`stretcher`/`part`/`mouth_drop`/`lower_lip` 按低权重直接参与 `mouth_wide`/`phoneme_ee`/`mouth_open`，不加 `%jaw_gate` 强截断 |
-
-  - **官模级干净闭颌档（档位 A）标准 QC 模板**（仅保留 22 帧体系并移植官模数学门控，优于硬套 90 条写实 FACS 规则——兼具饱满元音口型、防叠加 `%mouth_scale` 保险丝与干净闭颌，在角色工程 `scripts/single/p1_build_3p.py` 中生成写入）：
+- **官模级干净闭颌门控（唯一标配，防“说完不闭嘴”）**：
+  - **背景成因（为何必须门控）**：L4D2 官方 `scenes.image` 中 Zoey 缺少 L4D2 四人的 `Serious` 闭嘴表情（说话 VCD 有 **68.6%** 拖尾 `gruff`/`smile`/`concerned` 等表情），且客户端无限 `LOOP` 的 `exp_idle_02/03`（Zoey）、`exp_angry_level_1`（Zoey/Louis/Rochelle）会在 **`jaw_drop == 0`** 时高权重驱动 `stretcher`、`part`、`mouth_drop`、`lower_lip`、`upper_raiser` 与 `jaw_clencher`。在二次元 22 帧 VTA 中，`mouth_open (A)`、`mouth_wide (E)`、`phoneme_ee (I)` 均带明显垂直开口，若不做门控直通会导致待机、轻度战斗与说话拖尾持续假张嘴。
+  - **标准 QC 门控模板**（保留 22 帧原生 `A/I/U/E/O` 并移植官模数学门控——补齐 `jaw_clencher` 下颌锁、`mouth_drop` 只随 `jaw_drop` 放大、`%jaw_gate` 隔离闭颌控制器对 `E/I` 开口帧直通，优于硬套 90 条写实 FACS 规则，兼具饱满元音口型、防叠加 `%mouth_scale` 保险丝与 Zoey/Louis/Rochelle 待机/轻度战斗严格 `0.0 mm` 闭颌，在角色工程 `scripts/single/p1_build_3p.py` 中生成写入）：
     ```qc
     localvar lip_suppress
     localvar jaw_blend
@@ -215,7 +209,7 @@ $mostlyopaque                       // 必填！含 $translucent 薄纱/翅膀�
     %mouth_sum = max(0.001,%raw_open+%raw_round*0.85+%raw_oo*0.45+%raw_ee*0.60+%raw_wide*0.35)
     %mouth_scale = min(1,1.05/%mouth_sum)
     ```
-  - **验收与非元音表情微缝说明**：选用档位 A 后应直接解包 `.mdl` 字节码验算 Zoey/Louis/Rochelle 待机与轻度战斗闭颌、`phonemes.vfe` 核心元音（`aa/eh/iy/ow/uw`）清晰、`m/p/f` 为 `0.0 mm` 及 HLMV 手动滑块正常；另注意 Zoey 待机与受击常带 `corner_depressor ≈ 0.45~0.64`，若 `mouth_sad` / `smile` 选用本身带 `2~5 mm` 呼吸缝的二次元 Shape Key，近景会呈现可爱的微撇小嘴缝——按用户喜好决定保留，或在要求绝对严密闭唇时改绑闭唇键/压低 `%mouth_sad` 系数至 `~0.18`。
+  - **验收与非元音表情微缝说明**：编译后应直接解包 `.mdl` 字节码验算 Zoey/Louis/Rochelle 待机与轻度战斗闭颌、`phonemes.vfe` 核心元音（`aa/eh/iy/ow/uw`）清晰、`m/p/f` 为 `0.0 mm` 及 HLMV 手动滑块正常；另注意 Zoey 待机与受击常带 `corner_depressor ≈ 0.45~0.64`，若 `mouth_sad` / `smile` 选用本身带 `2~5 mm` 呼吸缝的二次元 Shape Key，近景会呈现微撇小嘴缝——在要求绝对严密闭唇时改绑闭唇键或压低 `%mouth_sad` 系数至 `~0.18`。
 - **左右独立眨眼与眼球防穿皮**：PMX 仅有双眼闭合 `まばたき` 时按 `x` 轴拆为左右独立闭眼；闭眼/半闭眼帧将眼球及高光向脑后（`+Y`）平滑内收 `+0.14"`，防止 `half_closed` 穿眼皮。
 - **脸部球面法线**：对正面脸皮应用 `75% ~ 100%` 球面化法线平滑，防止暗处强光/手电筒下鼻梁与脸颊硬折阴影。
 - **口腔内壁远距 Z-fighting 根治**：深红口腔内壁与牙齿基态向脑后（`+Y`）退让 `0.24" ~ 0.28"`，闭嘴距唇皮净距硬门禁 **`>= +0.30"`**（推荐 `>= +0.50"`），开口帧平滑归位。

@@ -106,6 +106,7 @@ LITE_TEXTURE_RULES: dict[str, tuple[tuple[int, int] | None, int, str]] = {
     # 1. Lightwarp 色带原样无损保留
     "lightwarp_anime.vtf": (None, -1, "copy"),
     "lightwarp_skin.vtf":  (None, -1, "copy"),
+    "lightwarp_hair.vtf":  (None, -1, "copy"),
     # 2. 核心脸/皮肤/眼部不透明贴图：100% 无损 BGR888（去无用 Alpha，0 像素误差）
     "face_d.vtf":          (None, FMT_BGR888, "color"),
     "skin_d.vtf":          (None, FMT_BGR888, "color"),
@@ -129,7 +130,8 @@ LITE_TEXTURE_RULES: dict[str, tuple[tuple[int, int] | None, int, str]] = {
     "body_a_mrao.vtf":     (None, FMT_DXT1, "mrao"),
     "body_b_mrao.vtf":     (None, FMT_DXT1, "mrao"),
     "hat_mrao.vtf":        (None, FMT_DXT1, "mrao"),
-    # 7. PBR 法线贴图：等权重高质量 DXT1 + 每级 Mipmap 单位化 (-87.5% ~ -96.9%)
+    # 7. 法线贴图：等权重高质量 DXT1/DXT5 + 每级 Mipmap 单位化 (hair_n 保留 Alpha Phong Mask 走 DXT5)
+    "hair_n.vtf":          (None, FMT_DXT5, "normal_alpha"),
     "body_a_n.vtf":        (None, FMT_DXT1, "normal"),
     "body_b_n.vtf":        (None, FMT_DXT1, "normal"),
     "hat_n.vtf":           (None, FMT_DXT1, "normal"),
@@ -258,26 +260,33 @@ def write_lite_vtf_72(
     h, w, _ = top_rgba.shape
     assert (w & (w - 1) == 0) and (h & (h - 1) == 0), f"Non-POT size {(w, h)}"
 
-    is_alpha = (mode_tag == "alpha") and dst_fmt in (FMT_RGBA8888, FMT_DXT5)
-    is_normal = mode_tag == "normal"
-    equal_weights = mode_tag in ("normal", "mrao")
+    is_alpha = (mode_tag in ("alpha", "normal_alpha")) and dst_fmt in (FMT_RGBA8888, FMT_DXT5)
+    is_normal = mode_tag in ("normal", "normal_alpha")
+    equal_weights = mode_tag in ("normal", "normal_alpha", "mrao")
 
     cur = top_rgba.copy()
     if not is_alpha:
         cur[:, :, 3] = 255
     if is_normal:
+        orig_a = cur[:, :, 3].copy() if is_alpha else None
         cur = renormalize_normal_rgba(cur)
+        if orig_a is not None:
+            cur[:, :, 3] = orig_a
 
     mips = [encode_mip_level(vl, cur, dst_fmt, equal_weights=equal_weights)]
     while cur.shape[0] > 1 or cur.shape[1] > 1:
-        if is_alpha:
+        if mode_tag == "alpha":
             cur = bmat.downsample_alpha_weighted(cur)
         else:
             nh, nw = max(1, cur.shape[0] // 2), max(1, cur.shape[1] // 2)
             cur = np.array(Image.fromarray(cur, mode="RGBA").resize((nw, nh), Image.Resampling.LANCZOS), dtype=np.uint8)
-            cur[:, :, 3] = 255
+            if not is_alpha:
+                cur[:, :, 3] = 255
             if is_normal:
+                orig_a = cur[:, :, 3].copy() if is_alpha else None
                 cur = renormalize_normal_rgba(cur)
+                if orig_a is not None:
+                    cur[:, :, 3] = orig_a
         mips.append(encode_mip_level(vl, cur, dst_fmt, equal_weights=equal_weights))
 
     has_alpha_flag = bool(is_alpha and int(top_rgba[:, :, 3].min()) < 255)
@@ -413,7 +422,7 @@ def step1_build_and_verify_lite_vtfs() -> tuple[dict[str, bytes], dict]:
                 gpu_mae = float(np.abs(gpu_rgba[..., :ch].astype(np.float32) - work_rgba[..., :ch]).mean())
                 assert tga_mae == 0.0 and gpu_mae == 0.0, f"Lossless roundtrip mismatch on {fn}: tga={tga_mae}, gpu={gpu_mae}"
 
-            ch_eval = 4 if mode_tag == "alpha" else 3
+            ch_eval = 4 if mode_tag in ("alpha", "normal_alpha") else 3
             p_db = psnr_u8(orig_rgba[..., :ch_eval], eval_rgba[..., :ch_eval])
             mae_rgb = [round(float(x), 3) for x in np.abs(orig_rgba[..., :3].astype(np.float32) - eval_rgba[..., :3]).mean(axis=(0, 1))]
 
@@ -433,7 +442,7 @@ def step1_build_and_verify_lite_vtfs() -> tuple[dict[str, bytes], dict]:
             }
 
             extra_msg = f"PSNR={p_db:5.2f} dB"
-            if mode_tag == "normal":
+            if mode_tag in ("normal", "normal_alpha"):
                 ang_mean, ang_med, ang_p99 = normal_angle_err_deg(orig_rgba, eval_rgba)
                 entry_stat["normal_ang_deg"] = {
                     "mean": round(ang_mean, 2),
@@ -672,13 +681,13 @@ def step2_repack_and_verify_all_9_vpks(lite_vtfs: dict[str, bytes], vtf_summary:
         "",
         f"【与 {SRC_VERSION} 全无损原版的区别】",
         "1. 全部 3P/1P/过场/比尔尸体模型（.mdl/.vvd/.dx90.vtx/.phy）、VMT 材质着色参数与 512 无损 VGUI 100% 逐字节一致；",
-        f"2. 仅将 3P 材质 VTF 由 173.43 MB 优化至 {vtf_summary['lite_3p_vtf_mb']:.2f} MB（缩减 {vtf_summary['reduction_pct']:.1f}%）：",
+        f"2. 仅将 3P 材质 VTF 由 {vtf_summary['orig_3p_vtf_mb']:.2f} MB 优化至 {vtf_summary['lite_3p_vtf_mb']:.2f} MB（缩减 {vtf_summary['reduction_pct']:.1f}%）：",
         "   - 脸部 / 皮肤 / 眼部 / 眼高光 / 流场 / Lightwarp / VGUI：保持 100% 无损（BGR888 / RGBA8888）；",
         "   - 头发 / 衣服 / 配饰 / 头饰 / 能量管芯：高质量 DXT1 / DXT5（Alpha 加权 Mipmap）；",
-        "   - PBR MRAO & 法线贴图：等权重 DXT1 + 每级 Mipmap 法线重新单位化（glass_n 优化为 1024 DXT1）。",
+        "   - PBR MRAO & 法线贴图：等权重 DXT1/DXT5 + 每级 Mipmap 法线重新单位化（hair_n 保 Alpha 走 DXT5，glass_n 优化为 1024 DXT1）。",
         "3. 体积变化：",
-        f"   - 单人独立分包：约 184~190 MB -> 约 {vpk_reports['coach']['lite_mb']:.1f}~{vpk_reports['zoey']['lite_mb']:.1f} MB（减重 74%~77%）",
-        f"   - 全 8 人整合包：273.90 MB -> {bundle_rep['lite_mb']:.2f} MB（直省 {bundle_rep['saved_mb']:.2f} MB）",
+        f"   - 单人独立分包：约 {vpk_reports['coach']['orig_mb']:.1f}~{vpk_reports['francis']['orig_mb']:.1f} MB -> 约 {vpk_reports['coach']['lite_mb']:.1f}~{vpk_reports['francis']['lite_mb']:.1f} MB（减重 74%~76%）",
+        f"   - 全 8 人整合包：{bundle_rep['orig_mb']:.2f} MB -> {bundle_rep['lite_mb']:.2f} MB（直省 {bundle_rep['saved_mb']:.2f} MB）",
         "",
         "【游戏内同屏实机对比小技巧】",
         "因各生还者独立分包的材质命名空间完全隔离（如 alf_coach 与 alf_zoey 互不冲突），",

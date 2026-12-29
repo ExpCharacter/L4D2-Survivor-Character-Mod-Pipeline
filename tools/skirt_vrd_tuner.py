@@ -26,6 +26,7 @@ import math
 import re
 import struct
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -1319,4 +1320,323 @@ def audit_skirt_thigh_penetration(
         "rest_baseline": {"L_verts": rest_L_n, "L_max_in": round(rest_L_max, 3), "R_verts": rest_R_n, "R_max_in": round(rest_R_max, 3)},
         "summary_by_group": summary_by_group,
         "poses": pose_reports,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 五、站立 16 方向移动走廊平滑护盾求解 + 全 16 方向防死区暴起离线硬门禁
+# ---------------------------------------------------------------------------
+DEFAULT_STAND_LOCO_16_ANIMS: tuple[str, ...] = (
+    "a_Run_RifleN", "a_Run_RifleNE", "a_Run_RifleE", "a_Run_RifleSE",
+    "a_Run_RifleS", "a_Run_RifleSW", "a_Run_RifleW", "a_Run_RifleNW",
+    "a_Walk_RifleN", "a_Walk_RifleNE", "a_Walk_RifleE", "a_Walk_RifleSE",
+    "a_Walk_RifleS", "a_Walk_RifleSW", "a_Walk_RifleW", "a_Walk_RifleNW",
+)
+
+DEFAULT_STAND_LOCO_32_ANIMS: tuple[str, ...] = DEFAULT_STAND_LOCO_16_ANIMS + (
+    "a_LimpRun_RifleN", "a_LimpRun_RifleNE", "a_LimpRun_RifleE", "a_LimpRun_RifleSE",
+    "a_LimpRun_RifleS", "a_LimpRun_RifleSW", "a_LimpRun_RifleW", "a_LimpRun_RifleNW",
+    "a_LimpWalk_RifleN", "a_LimpWalk_RifleNE", "a_LimpWalk_RifleE", "a_LimpWalk_RifleSE",
+    "a_LimpWalk_RifleS", "a_LimpWalk_RifleSW", "a_LimpWalk_RifleW", "a_LimpWalk_RifleNW",
+)
+
+DEFAULT_STRAFE_FOCUS_ANIMS: tuple[str, ...] = (
+    "a_Run_RifleW", "a_Run_RifleNW", "a_Walk_RifleW", "a_Walk_RifleE",
+)
+
+
+def default_dir_to_shield_cmds(fwd_deg: float, out_deg: float) -> tuple[float, float, float]:
+    """
+    默认三链方向投影映射：按大腿在角色正立系下的真实前抬角 fwd_deg 与真实外展角 out_deg，
+    分别温和计算 (前裙 00/07, 斜前裙 01/06, 侧裙 02/05) 零位移护盾角，
+    既杜绝横移掉零引发的 90°~116° 暴起，又防止左右大跨步侧漏大腿。
+    """
+    if fwd_deg <= 26.0:
+        c_front = 0.0
+    elif fwd_deg <= 68.0:
+        c_front = (fwd_deg - 26.0) * (24.0 / 42.0)
+    else:
+        c_front = 24.0 + (fwd_deg - 68.0) * 0.65
+    c_front = min(36.0, max(0.0, round(c_front, 1)))
+
+    diag = 0.7071 * (max(0.0, fwd_deg) + max(0.0, out_deg))
+    c_diag_dir = 0.0 if diag <= 24.0 else min(24.0, (diag - 24.0) * 0.75)
+    c_diag = round(max(c_front * 0.68, c_diag_dir), 1)
+
+    c_side_out = 0.0 if out_deg <= 18.0 else min(25.0, (out_deg - 18.0) * 1.10)
+    c_side = round(max(c_front * 0.28, c_side_out), 1)
+    return (c_front, c_diag, c_side)
+
+
+def solve_standing_locomotion_corridor_shields(
+    base_mdl_b: bytes,
+    base_vvd_b: bytes,
+    prop_world: dict[str, np.ndarray],
+    node_phis_deg: list[float],
+    node_tols_deg: list[float],
+    crouch_guards_L: list[np.ndarray],
+    crouch_guards_R: list[np.ndarray],
+    flex_axis_local: np.ndarray | None = None,
+    max_shields_L: int = 9,
+    max_shields_R: int = 12,
+    target_min_ws: float = 0.45,
+    max_shield_tol: float = 46.0,
+    crouch_overlap_margin_deg: float = 5.0,
+    rest_guard_margin_deg: float = 2.5,
+    max_fwd_pool_deg: float = 68.0,
+    seed_frames_L: tuple[tuple[str, int, float], ...] = (),
+    seed_frames_R: tuple[tuple[str, int, float], ...] = (
+        ("a_Walk_RifleSE", 28, 22.0),
+        ("a_Walk_RifleE", 30, 26.0),
+    ),
+    dir_to_cmds_fn: Callable[[float, float], tuple[float, float, float]] | None = None,
+    loco_anims: tuple[str, ...] = DEFAULT_STAND_LOCO_32_ANIMS,
+    pelvis_bone: str = "ValveBiped.Bip01_Pelvis",
+    label: str = "stand_corridor_shields",
+) -> tuple[
+    list[tuple[float, np.ndarray, tuple[float, float, float]]],
+    list[tuple[float, np.ndarray, tuple[float, float, float]]],
+    dict,
+]:
+    """
+    基于当前模型 0-VRD 基准编译态 (game_base)，在全 32 组站立走/跑/跛行 SO(3) 大腿轨迹点云上，
+    用贪心最远空洞覆盖自动求解左右大腿各自的零位移站立走廊护盾：
+      - 根治“窄容差站立零锚 (18°~42°) + 宽容差深蹲锚 (50°~64°)”倒挂导致的横移/斜跑死区单帧暴起；
+      - 输出每条护盾为 (tol_deg, q_ctrl_wxyz, (c_front, c_diag, c_side))，可直接按链角色取列
+        并配零位移向量 np.zeros(3) 传入 build_1d_bspline_skirt_vrd_block(..., extra_anchor_shifts=...)；
+      - 结合 max_shields_L/R 控制触发器总数 <= 32，同时对带角度护盾自动避让站立静姿、对全部护盾受控避让深蹲核心。
+    """
+    ax_fl = (
+        np.array([0.0, 0.0, -1.0], dtype=np.float64)
+        if flex_axis_local is None
+        else np.asarray(flex_axis_local, dtype=np.float64)
+    )
+    ax_fl = ax_fl / max(1e-12, float(np.linalg.norm(ax_fl)))
+    cmd_fn = dir_to_cmds_fn or default_dir_to_shield_cmds
+
+    sim_base = kit.ModRigSim(label, base_mdl_b, base_vvd_b)
+    alib = kit.get_anim_lib()
+    anim_by_name = {d.name: d for d in alib.mdl.anim_descs}
+
+    itL = sim_base.b_by_name["ValveBiped.Bip01_L_Thigh"]
+    itR = sim_base.b_by_name["ValveBiped.Bip01_R_Thigh"]
+    icL = sim_base.b_by_name["ValveBiped.Bip01_L_Calf"]
+    icR = sim_base.b_by_name["ValveBiped.Bip01_R_Calf"]
+    ipel = sim_base.b_by_name[pelvis_bone]
+
+    M_pel_rest = prop_world[pelvis_bone]
+    M_pel_inv = np.linalg.inv(M_pel_rest)
+    qL_rest = kit.mat_to_quat((M_pel_inv @ prop_world["ValveBiped.Bip01_L_Thigh"])[:3, :3])
+    qR_rest = kit.mat_to_quat((M_pel_inv @ prop_world["ValveBiped.Bip01_R_Thigh"])[:3, :3])
+    qL_calm = sim_base.eval_pose_full(alib, "@Idle_Calm_Frying_Pan", frame=0, use_ik=True, strict_no_align=True)["local_q"][itL]
+    qR_calm = sim_base.eval_pose_full(alib, "@Idle_Calm_Frying_Pan", frame=0, use_ik=True, strict_no_align=True)["local_q"][itR]
+
+    def _eval_frame(anm: str, fr: int) -> tuple[np.ndarray, np.ndarray, float, float, float, float]:
+        res = sim_base.eval_pose_full(alib, anm, frame=fr, use_ik=True, strict_no_align=True)
+        M_pel = res["world"][ipel]
+        R_to_char = M_pel_rest[:3, :3] @ M_pel[:3, :3].T
+        vL = R_to_char @ (res["world"][icL][:3, 3] - res["world"][itL][:3, 3])
+        vL /= max(1e-9, float(np.linalg.norm(vL)))
+        vR = R_to_char @ (res["world"][icR][:3, 3] - res["world"][itR][:3, 3])
+        vR /= max(1e-9, float(np.linalg.norm(vR)))
+        fwdL = math.degrees(math.atan2(-vL[1], -vL[2]))
+        outL = math.degrees(math.atan2(+vL[0], -vL[2]))
+        fwdR = math.degrees(math.atan2(-vR[1], -vR[2]))
+        outR = math.degrees(math.atan2(-vR[0], -vR[2]))
+        return res["local_q"][itL], res["local_q"][itR], fwdL, outL, fwdR, outR
+
+    samples_L: list[tuple[str, int, np.ndarray, float, float]] = []
+    samples_R: list[tuple[str, int, np.ndarray, float, float]] = []
+    for anm in loco_anims:
+        if anm not in anim_by_name:
+            continue
+        nf = max(1, int(anim_by_name[anm].frame_count))
+        for fr in range(nf):
+            qL, qR, fwdL, outL, fwdR, outR = _eval_frame(anm, fr)
+            samples_L.append((anm, fr, qL, fwdL, outL))
+            samples_R.append((anm, fr, qR, fwdR, outR))
+
+    def _solve_side(
+        side: str,
+        samples: list[tuple[str, int, np.ndarray, float, float]],
+        q_ctrl_rest: np.ndarray,
+        q_calm: np.ndarray,
+        c_guards: list[np.ndarray],
+        max_n: int,
+        seeds: tuple[tuple[str, int, float], ...],
+    ) -> tuple[list[tuple[float, np.ndarray, tuple[float, float, float]]], dict]:
+        # 以 phi <= 36° 的站立/微跨步 B-Spline 节点作为初始覆盖基线
+        base_trigs = []
+        for phi, tol in zip(node_phis_deg, node_tols_deg):
+            if float(phi) <= 36.0:
+                q_node = kit.quat_mul(q_ctrl_rest, kit.axis_angle_to_q(ax_fl, float(phi)))
+                base_trigs.append((float(tol), q_node))
+
+        selected: list[tuple[float, np.ndarray, tuple[float, float, float]]] = []
+        picked_log: list[dict] = []
+        for anm, fr, tol_ov in seeds:
+            if anm not in anim_by_name:
+                continue
+            qL, qR, fwdL, outL, fwdR, outR = _eval_frame(anm, fr)
+            q, fwd, out = (qL, fwdL, outL) if side == "L" else (qR, fwdR, outR)
+            c_tup = cmd_fn(fwd, out)
+            d_rest = min(kit.q_angle_deg(q_ctrl_rest, q), kit.q_angle_deg(q_calm, q))
+            tol = float(tol_ov)
+            if max(c_tup) > 0.5:
+                tol = min(tol, max(16.0, d_rest - rest_guard_margin_deg))
+            tol = round(tol, 1)
+            selected.append((tol, q, c_tup))
+            picked_log.append({"anm": anm, "frame": fr, "seed": True, "fwd": round(fwd, 1), "out": round(out, 1), "tol": tol, "cmds": list(c_tup)})
+
+        cand_pool = [s for s in samples if s[3] < max_fwd_pool_deg]
+        final_min_ws = 0.0
+        while len(selected) < max_n:
+            cur_trigs = base_trigs + [(t, q) for (t, q, _) in selected]
+            worst_ws = 999.0
+            worst_item = None
+            for anm, fr, q, fwd, out in cand_pool:
+                ws = sum(max(0.0, 1.0 - kit.q_angle_deg(q, qt) / tol) for tol, qt in cur_trigs)
+                if ws < worst_ws:
+                    worst_ws = ws
+                    worst_item = (anm, fr, q, fwd, out)
+            final_min_ws = worst_ws
+            if worst_ws >= target_min_ws or worst_item is None:
+                break
+            anm, fr, q, fwd, out = worst_item
+            d_cmin = min((kit.q_angle_deg(q, cq) for cq in c_guards), default=180.0)
+            d_rest = min(kit.q_angle_deg(q_ctrl_rest, q), kit.q_angle_deg(q_calm, q))
+            c_tup = cmd_fn(fwd, out)
+            tol = float(max_shield_tol)
+            if max(c_tup) > 0.5:
+                tol = min(tol, max(16.0, d_rest - rest_guard_margin_deg))
+            tol = round(min(tol, max(22.0, d_cmin + crouch_overlap_margin_deg)), 1)
+            selected.append((tol, q, c_tup))
+            picked_log.append({"anm": anm, "frame": fr, "seed": False, "fwd": round(fwd, 1), "out": round(out, 1), "tol": tol, "cmds": list(c_tup)})
+
+        # 计算最终最小权和
+        cur_trigs = base_trigs + [(t, q) for (t, q, _) in selected]
+        if cand_pool and cur_trigs:
+            final_min_ws = min(
+                sum(max(0.0, 1.0 - kit.q_angle_deg(q, qt) / tol) for tol, qt in cur_trigs)
+                for _, _, q, _, _ in cand_pool
+            )
+        return selected, {"count": len(selected), "pool_min_ws": round(final_min_ws, 3), "picked": picked_log}
+
+    sh_L, st_L = _solve_side("L", samples_L, qL_rest, qL_calm, crouch_guards_L, max_shields_L, seed_frames_L)
+    sh_R, st_R = _solve_side("R", samples_R, qR_rest, qR_calm, crouch_guards_R, max_shields_R, seed_frames_R)
+    return sh_L, sh_R, {"frames_sampled": len(samples_L), "L": st_L, "R": st_R}
+
+
+def audit_skirt_16dir_locomotion_smoothness(
+    mdl_b: bytes,
+    vvd_b: bytes,
+    skirt_bone_prefixes: str | tuple[str, ...] | None = None,
+    skirt_vrd_bones: list[str] | tuple[str, ...] | None = None,
+    anims: tuple[str, ...] = DEFAULT_STAND_LOCO_16_ANIMS,
+    strafe_focus_anims: tuple[str, ...] = DEFAULT_STRAFE_FOCUS_ANIMS,
+    max_any_deg: float | None = 42.0,
+    max_strafe_deg: float | None = 30.0,
+    max_jump_deg: float | None = 22.0,
+    min_weight_sum: float | None = 0.20,
+    max_strafe_dp_in: float | None = 0.80,
+    label: str = "skirt_16dir_loco",
+) -> dict:
+    """
+    编译态全 16 方向站立走/跑防死区暴起离线硬门禁（直接读取 MDL+VVD，零 SMD 依赖，P3 与 P7 成品 VPK 均可调用）：
+      - 遍历 16 方向全部帧（Run_Rifle* + Walk_Rifle*），在 ModRigSim.eval_pose_full(use_ik=True, strict_no_align=True) 下
+        逐帧统计所有护裙 VRD 根骨的最大掀角、相邻帧最大单帧跳变、最大平移位移及最小激活触发器权重和 min_ws；
+      - 精准拦截“窄零锚 + 宽深蹲锚倒挂”导致的横移/斜跑 SO(3) 死区 (min_ws == 0.00) 独苗放大单帧暴起（90°~116°）。
+    """
+    sim = kit.ModRigSim(label, mdl_b, vvd_b)
+    alib = kit.get_anim_lib()
+    anm_map = {d.name: d for d in alib.mdl.anim_descs}
+
+    if skirt_vrd_bones is not None:
+        sk_bids = [sim.b_by_name[bn] for bn in skirt_vrd_bones if bn in sim.b_by_name and sim.b_by_name[bn] in sim.vrd_rules]
+    else:
+        if skirt_bone_prefixes is not None:
+            prefs = (skirt_bone_prefixes,) if isinstance(skirt_bone_prefixes, str) else tuple(skirt_bone_prefixes)
+            sk_bids = [bi for bi in sim.vrd_rules if sim.bones[bi].name.startswith(prefs)]
+        else:
+            sk_bids = [bi for bi in sim.vrd_rules if ("skirt" in sim.bones[bi].name.lower() or "coat" in sim.bones[bi].name.lower())]
+    assert sk_bids, f"{label}: no skirt VRD bones matched (prefixes={skirt_bone_prefixes}, bones={skirt_vrd_bones})!"
+
+    focus_set = set(strafe_focus_anims)
+    per_anim: dict[str, dict] = {}
+    worst_any_deg = 0.0
+    worst_strafe_deg = 0.0
+    worst_jump_deg = 0.0
+    worst_strafe_dp = 0.0
+    global_min_ws = 999.0
+    violations: list[str] = []
+
+    for anm in anims:
+        if anm not in anm_map:
+            continue
+        nf = max(1, int(anm_map[anm].frame_count))
+        pv: list[float] | None = None
+        ma = mj = md = 0.0
+        mws = 999.0
+        w_fr = 0
+        for fr in range(nf):
+            res = sim.eval_pose_full(alib, anm, frame=fr, use_ik=True, strict_no_align=True)
+            vals = [kit.q_angle_deg(sim.rest_local[bi][1], res["local_q"][bi]) for bi in sk_bids]
+            dps = [float(np.linalg.norm(res["local_p"][bi] - sim.rest_local[bi][0])) for bi in sk_bids]
+            for bi in sk_bids:
+                ci, trs = sim.vrd_rules[bi]
+                qc = res["local_q"][ci]
+                ws = sum(
+                    max(0.0, 1.0 - 2.0 * math.acos(min(1.0, abs(float(np.dot(qc, qt))))) * itol)
+                    for itol, qt, _, _ in trs
+                )
+                if ws < mws:
+                    mws = ws
+            if pv is not None:
+                mj = max(mj, max(abs(a - b) for a, b in zip(vals, pv)))
+            pv = vals
+            cur_max = max(vals)
+            if cur_max > ma:
+                ma = cur_max
+                w_fr = fr
+            md = max(md, max(dps))
+
+        per_anim[anm] = {
+            "max_deg": round(ma, 1),
+            "max_jump_deg": round(mj, 1),
+            "max_dp_in": round(md, 2),
+            "min_ws": round(mws, 2),
+            "worst_frame": w_fr,
+        }
+        worst_any_deg = max(worst_any_deg, ma)
+        worst_jump_deg = max(worst_jump_deg, mj)
+        global_min_ws = min(global_min_ws, mws)
+        if anm in focus_set:
+            worst_strafe_deg = max(worst_strafe_deg, ma)
+            worst_strafe_dp = max(worst_strafe_dp, md)
+
+        if max_any_deg is not None and ma > max_any_deg:
+            violations.append(f"{anm}: max_deg={ma:.1f}° > {max_any_deg:.1f}° (@fr={w_fr})")
+        if anm in focus_set and max_strafe_deg is not None and ma > max_strafe_deg:
+            violations.append(f"{anm}: strafe max_deg={ma:.1f}° > {max_strafe_deg:.1f}° (@fr={w_fr})")
+        if anm in focus_set and max_strafe_dp_in is not None and md > max_strafe_dp_in:
+            violations.append(f"{anm}: strafe max_dp={md:.2f}\" > {max_strafe_dp_in:.2f}\"")
+        if max_jump_deg is not None and mj > max_jump_deg:
+            violations.append(f"{anm}: max_jump={mj:.1f}°/fr > {max_jump_deg:.1f}°/fr")
+        if min_weight_sum is not None and mws < min_weight_sum:
+            violations.append(f"{anm}: dead-zone min_ws={mws:.2f} < {min_weight_sum:.2f}")
+
+    if violations:
+        raise AssertionError(f"{label}: 16-dir stand locomotion smoothness gate FAILED:\n  - " + "\n  - ".join(violations))
+
+    return {
+        "skirt_vrd_bones": [sim.bones[bi].name for bi in sk_bids],
+        "anims_checked": len(per_anim),
+        "summary": {
+            "worst_any_deg": round(worst_any_deg, 1),
+            "worst_strafe_deg": round(worst_strafe_deg, 1),
+            "worst_jump_deg": round(worst_jump_deg, 1),
+            "worst_strafe_dp_in": round(worst_strafe_dp, 2),
+            "global_min_ws": round(global_min_ws, 2),
+        },
+        "anims": per_anim,
     }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 L4D2 1P 第一人称手模纯数学、指骨建帧、2D 掌面 TPS、裸手折痕保形 Loop 细分、
-指蹼/虎口抗拉伸、腕部防反撬与肩穹顶延展公共库
+指蹼/虎口抗拉伸、腕部防反撬与零延展原肩口微拱封堵公共库
 ====================================================================================
 路径：dev/shared/lib/view_arms_kit.py
 定位：只读通用公共底座（零单角色硬编码；手臂/袖口/指甲切分、袖型流派选择与掌宽/指骨
@@ -971,8 +971,132 @@ def fix_interdigital_webbing_weights(
 
 
 # ---------------------------------------------------------------------------
-# 四、91° FOV 纯 UpperArm 肩部封闭穹顶延展与编译态 1P 门禁
+# 四、1P 纯 UpperArm 肩口零延展微拱封堵（标配）、历史延展接口与编译态 1P 门禁
 # ---------------------------------------------------------------------------
+def cap_shoulder_open_loops(
+    out_pos: np.ndarray,
+    arm_tris: Sequence,
+    skin_weights: Sequence[list[tuple[str, float]]],
+    off_world: dict[str, np.ndarray],
+    sleeve_vids: set[int],
+    sleeve_mat_name: str = "body",
+    uv_anchor: tuple[float, float] = (0.05, 0.96),
+    mid_scale: float = 0.58,
+    mid_bump: float = 0.14,
+    tip_bump: float = 0.24,
+    min_loop_verts: int = 10,
+) -> tuple[np.ndarray, list, list, dict]:
+    """
+    04 手册 §2 正式标配：零延展原肩口微拱封堵（不向内横折延展，保留自然上臂/袖口形态）。
+    定位主袖管/裸臂最靠近中线的真实肩口开放闭环，顺原切口截面法线 + 上臂轴向做 2 阶段微拱封口
+    （原环 -> 过渡环 +mid_bump/mid_scale -> 封顶点 +tip_bump），全部封口顶点 100% 纯绑定
+    ValveBiped.Bip01_{L,R}_UpperArm，UV 锚定调用方实测的不透明有效像素防 $alphatest 镂空。
+    """
+    ec = Counter()
+    edge_dir = {}
+    coord_pos, coord_nrm_acc = {}, defaultdict(lambda: np.zeros(3, dtype=np.float64))
+    for mn, (v0, v1, v2), (n0, n1, n2), _ in arm_tris:
+        if mn != sleeve_mat_name or not (v0 in sleeve_vids and v1 in sleeve_vids and v2 in sleeve_vids):
+            continue
+        ks = []
+        for vi, ni in ((v0, n0), (v1, n1), (v2, n2)):
+            p = out_pos[vi]
+            k = (round(float(p[0]), 3), round(float(p[1]), 3), round(float(p[2]), 3))
+            ks.append(k)
+            coord_pos.setdefault(k, p.copy())
+            coord_nrm_acc[k] = coord_nrm_acc[k] + ni
+        for i in range(3):
+            ka, kb = ks[i], ks[(i + 1) % 3]
+            if ka != kb:
+                e = tuple(sorted((ka, kb)))
+                ec[e] += 1
+                edge_dir[e] = (ka, kb)
+
+    open_edges = [e for e, c in ec.items() if c == 1]
+    assert open_edges, "No shoulder open edges found on target sleeve/arm mesh!"
+
+    pos_list = list(out_pos)
+    links_list = list(skin_weights)
+    tris_list = list(arm_tris)
+    uv_anc_arr = np.array(uv_anchor, dtype=np.float64)
+    stats = {}
+
+    for _, side_u in SIDES:
+        sx = 1.0 if side_u == "L" else -1.0
+        ua_bn = f"{P}{side_u}_UpperArm"
+        p_ua_off = off_world[ua_bn][:3, 3]
+        p_fa_off = off_world[f"{P}{side_u}_Forearm"][:3, 3]
+        u_up = norm_vec(p_ua_off - p_fa_off)
+
+        side_open = [e for e in open_edges if coord_pos[e[0]][0] * sx > 0.0]
+        dir_next = {edge_dir[e][0]: edge_dir[e][1] for e in side_open}
+        vis = set()
+        loops = []
+        for sk in sorted(dir_next):
+            if sk in vis:
+                continue
+            lp = [sk]
+            vis.add(sk)
+            cur = sk
+            while cur in dir_next and dir_next[cur] not in vis:
+                cur = dir_next[cur]
+                vis.add(cur)
+                lp.append(cur)
+            if cur in dir_next and dir_next[cur] == sk and len(lp) >= min_loop_verts:
+                loops.append(lp)
+        assert loops, f"No closed shoulder loop found on {side_u} sleeve/arm!"
+        loop = min(loops, key=lambda lp: abs(float(np.mean([coord_pos[k][0] for k in lp]))))
+        n_v = len(loop)
+        ring0_pts = [coord_pos[k] for k in loop]
+        ring0_nrms = [norm_vec(coord_nrm_acc[k]) for k in loop]
+        c0 = np.mean(ring0_pts, axis=0)
+
+        # 用环截面自身法线并对齐上臂朝肩方向，确保微拱自然外凸、绝不内凹或向内横折
+        area_n = np.zeros(3, dtype=np.float64)
+        for i in range(n_v):
+            area_n += np.cross(ring0_pts[i] - c0, ring0_pts[(i + 1) % n_v] - c0)
+        if float(np.dot(area_n, u_up)) < 0.0:
+            area_n = -area_n
+        cap_out = norm_vec(0.65 * norm_vec(area_n) + 0.35 * u_up)
+
+        ring0_vi, ring0_n = [], []
+        ring1_vi, ring1_n = [], []
+        for p0, n0 in zip(ring0_pts, ring0_nrms):
+            ring0_vi.append(len(pos_list))
+            ring0_n.append(n0.copy())
+            pos_list.append(p0.copy())
+            links_list.append([(ua_bn, 1.0)])
+
+            p1 = c0 + (p0 - c0) * float(mid_scale) + cap_out * float(mid_bump)
+            n1 = norm_vec(0.45 * n0 + 0.55 * cap_out)
+            ring1_vi.append(len(pos_list))
+            ring1_n.append(n1)
+            pos_list.append(p1)
+            links_list.append([(ua_bn, 1.0)])
+
+        p_tip = c0 + cap_out * float(tip_bump)
+        tip_vi = len(pos_list)
+        pos_list.append(p_tip)
+        links_list.append([(ua_bn, 1.0)])
+
+        for i in range(n_v):
+            j = (i + 1) % n_v
+            uvs = (uv_anc_arr.copy(), uv_anc_arr.copy(), uv_anc_arr.copy())
+            tris_list.append((sleeve_mat_name, (ring0_vi[j], ring0_vi[i], ring1_vi[i]), (ring0_n[j], ring0_n[i], ring1_n[i]), uvs))
+            tris_list.append((sleeve_mat_name, (ring0_vi[j], ring1_vi[i], ring1_vi[j]), (ring0_n[j], ring1_n[i], ring1_n[j]), uvs))
+            tris_list.append((sleeve_mat_name, (ring1_vi[j], ring1_vi[i], tip_vi), (ring1_n[j], ring1_n[i], cap_out.copy()), uvs))
+
+        stats[side_u] = {
+            "mode": "flat_micro_cap_no_extension",
+            "ring_verts": n_v,
+            "c0": [round(float(x), 3) for x in c0],
+            "p_tip": [round(float(x), 3) for x in p_tip],
+            "cap_bump_in": round(float(tip_bump), 4),
+            "uv_anchor": [round(float(x), 4) for x in uv_anc_arr],
+        }
+    return np.array(pos_list, dtype=np.float64), tris_list, links_list, stats
+
+
 def extend_shoulder_domes_to_x(
     out_pos: np.ndarray,
     arm_tris: Sequence,
@@ -983,7 +1107,7 @@ def extend_shoulder_domes_to_x(
     uv_anchor: tuple[float, float] = (0.05, 0.96),
     target_abs_x: float = 2.45,
 ) -> tuple[np.ndarray, list, list, dict]:
-    """定位主袖口/上臂最靠近中线的真实肩口闭环，沿三次贝塞尔收口延展至 |X| = target_abs_x（100% 纯 UpperArm）。"""
+    """[Legacy 历史兼容] 沿三次贝塞尔向内收口延展至 |X| = target_abs_x（新工程默认改用零延展 cap_shoulder_open_loops）。"""
     ec = Counter()
     edge_dir = {}
     coord_pos, coord_nrm_acc, coord_uv = {}, defaultdict(lambda: np.zeros(3, dtype=np.float64)), {}

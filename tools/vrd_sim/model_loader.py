@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import math
+import os
 import re
 import struct
 import sys
@@ -131,13 +132,14 @@ def discover_workspace_models() -> list[dict[str, Any]]:
         },
     ]
 
-    # 额外探测常见参考模型（如果用户电脑上存在 Manuka，也可一键对照！）
-    manuka_vpk = Path(r"E:\Download\BaiduPan\manuka_花花蛋糕公主\manuka_花花蛋糕公主 尼克.vpk")
-    if manuka_vpk.exists():
+    # 额外探测外部参考模型（通过环境变量 VRD_SIM_REF_VPK 指定本地参考 .vpk 路径）
+    ref_vpk_env = os.environ.get("VRD_SIM_REF_VPK", "").strip()
+    ref_vpk = Path(ref_vpk_env) if ref_vpk_env else None
+    if ref_vpk is not None and ref_vpk.exists():
         candidates.append({
-            "key": "manuka_ref",
-            "title": "[参考对比] Manuka 花花蛋糕公主",
-            "vpk": manuka_vpk,
+            "key": "external_ref",
+            "title": f"[参考对比] {ref_vpk.stem}",
+            "vpk": ref_vpk,
             "mdl": "models/survivors/survivor_gambler.mdl",
             "vrd": None,
             "jiggle": None,

@@ -12,7 +12,7 @@ description: L4D2 生还者角色 Mod 标准化全流程制作、精修与 1 转
 - A-Pose / T-Pose 三轨并行、P1 直立两段式脊柱与 `Pelvis_Y` 对齐标配；
 - **P1 开建即一步到位的 11 武器骨掌心对齐 + 31 标准挂点**（全近战/枪械/3~5 槽手持与腰背挂身双态）；
 - 方案 A2 零克隆序列、按鞋型判别的足部接地 / 高跟双骨隔离足 IK、NekoMDL 2.3.0；
-- 纯 `VertexLitGeneric` 零前置优先、1P 标准 Z-up 原生 59 骨与腕部防反撬权重、嘴部表情双档门控、10 道离线二进制硬门禁。
+- 纯 `VertexLitGeneric` 零前置优先、1P 标准 Z-up 原生 59 骨与腕部防反撬权重、官模级嘴部闭颌门控、10 道离线二进制硬门禁。
 
 **主指南导航**：[1. 工具链与安全红线](#1-固定工具链分工与环境红线) · [2. 公共底座与复用边界](#2-公共底座与复用边界抽离公共原语--逐模传参定制) · [3. 工程架构与流水线](#3-统一工程架构脚本命名与执行流水线) · [4. 按阶段参考手册](#4-按阶段渐进参考手册进入对应阶段前只读一份) · [5. 10 道离线硬门禁](#5-最终交付-10-道离线硬门禁速查任一不通过严禁交付)
 
@@ -56,17 +56,17 @@ description: L4D2 生还者角色 Mod 标准化全流程制作、精修与 1 转
 | [dev/shared/lib/config_8in1.py](../../../dev/shared/lib/config_8in1.py) | `WORKSPACE_ROOT`、`NEKOMDL`、`VPK_EXE`、`SURVIVORS`、`OfficialVpkLoader`（含 `read_from_layer`）、`read_vpk_index/payload`、`inspect_mdl_bytes` | 仅调用上述跨角色通用接口；忽略模块内可能保留的旧工程兼容常量 |
 | [dev/shared/lib/rig_pose_kit.py](../../../dev/shared/lib/rig_pose_kit.py) | `load_zoey_ref_smd`、`load_official_zoey_ref`、`build_ref_pose`（三模式并行 + 压肩角）、`build_zero_delta_ref_with_secondary`、`write_skeleton_smd`、`adapt_physics_smd`、`patch_ragdoll_upperarm_constraints`、`load_official_59_arms_zup`、`diagnose_standing_rig`、**`ZOEY_WEAPON_BONES_11` + `align_weapon_bones_to_hands` + `diagnose_melee_weapon_grip`**（全 15 种近战 + 枪械第三人称握持校准与门禁） | 姿态模式、`arm_drop_deg` 与 `clavicle_drop_deg` 必须按当前模型原生臂角与肩斜度实测传入；`adjust_clavicle_pivots_for_short_lever` 与 `rebalance_clavicle_weight_to_spine4` 首次在实模启用须重点加测肩窝/衣领近景 |
 | [dev/shared/lib/verify_8in1.py](../../../dev/shared/lib/verify_8in1.py) | 跨角色通用原子验包原语：`verify_vvd_bytes`、`verify_vpk_integrity`（GBK `<= 60B` + CRC32 + 零旧 VTX/PCF）、`verify_addon_metadata`（UTF-8 无 BOM + JPEG `SOF0`）、`verify_vgui_entries`、`verify_materials_reachable`、`verify_split_isolation` | 新工程按需组合上述原子原语并叠加角色专属断言，禁用底部旧工程兼容入口 |
-| [dev/shared/lib/mesh_smd_kit.py](../../../dev/shared/lib/mesh_smd_kit.py) | P1 3P 网格/权重/SMD/VTA/QC 通用原语：`euler_to_mat`、`mat_to_euler`、`mat_to_quat`、`dqs_blend`、`truncate_and_norm_links`、`smooth_weight_cliffs`（支持 `strict_prefix_only=True` 与 `forbidden_bones` 阻断裙摆平滑反向传染腿权）、`unify_coincident_weights`、`write_skeleton_smd_lines`、`write_bodypart_smd`、`write_vta`、`write_definebones_qci`、`filter_and_normalize_anim_smd`、`sync_qc_templates_and_anims`、`write_3p_qc`（59 官控 + 22 帧 VTA + 档位 A/B 双套嘴部规则） | 仅封装导出格式与通用数学；源资产解析、材质分类、骨骼名映射、裙/胸权重策略、口腔退让与挂点坐标由各角色 `p1_build_3p.py` 按源模实测传参 |
+| [dev/shared/lib/mesh_smd_kit.py](../../../dev/shared/lib/mesh_smd_kit.py) | P1 3P 网格/权重/SMD/VTA/QC 通用原语：`euler_to_mat`、`mat_to_euler`、`mat_to_quat`、`dqs_blend`、`truncate_and_norm_links`、`smooth_weight_cliffs`（支持 `strict_prefix_only=True` 与 `forbidden_bones` 阻断裙摆平滑反向传染腿权）、`unify_coincident_weights`、`write_skeleton_smd_lines`、`write_bodypart_smd`、`write_vta`、`write_definebones_qci`、`filter_and_normalize_anim_smd`、`sync_qc_templates_and_anims`、`write_3p_qc`（59 官控 + 22 帧 VTA + 官模级干净闭颌门控） | 仅封装导出格式与通用数学；源资产解析、材质分类、骨骼名映射、裙/胸权重策略、口腔退让与挂点坐标由各角色 `p1_build_3p.py` 按源模实测传参 |
 | [dev/shared/lib/material_vtf_kit.py](../../../dev/shared/lib/material_vtf_kit.py) | P1/P6 贴图与材质通用原语：`srgb_to_linear`、`linear_to_srgb`、`bleed_transparent_rgb`、`pad_uv_opaque`、`downsample_alpha_weighted`、`build_mipmap_chain`、`write_vtf_72_rgba8888`、`write_vtf_72_rgba8888_multiframe`、`write_vmt_vlg`、`make_radial_gradient`、`check_baseline_jpeg`、`build_vgui_set_and_cover`（强制 10 级 Alpha 加权 Mipmap + `0x200C` + `$nolod 1`）、`audit_materials_dir`、`audit_game_materials_baseline` | 贴图通道映射、图集排布、色调/异色瞳/Lightwarp 曲线、透明分级阈值与特殊 Proxies 由各角色 `p1_build_materials.py` / `p6_build_vgui_audit.py` 按模传参 |
-| [dev/shared/lib/view_arms_kit.py](../../../dev/shared/lib/view_arms_kit.py) | P5 1P 手模通用几何与权重原语：`build_finger_frame`、`forearm_wrist_blend`（§6.3 腕部防反撬对称曲线）、`eval_tps`、`smooth_hand_palm_finger_weights`、**`fix_interdigital_webbing_weights`（§3.1 正式标配：四指指蹼背腹分层抗拉伸回锚 + 虎口 `F0-F1` 跨指污染清零回补 `Hand`）**、`smooth_wrist_weights_topo`、`extend_shoulder_domes_to_x`、`verify_compiled_1p_arms`，以及 §7.2 测试项原语 `subdivide_hand_loop_crease_preserving`（裸手 1 级折痕保形 Loop 细分 + Taubin 平滑） | 源臂/袖提取边界、材质名（如 `skin`/`body`）、掌宽比例、独立指甲识别、宽袖水密或分层选型、§7 纤手/光滑测试项选用与 1P 专属图集策略由各角色 `p5_build_1p_arms.py` 按模传参 |
+| [dev/shared/lib/view_arms_kit.py](../../../dev/shared/lib/view_arms_kit.py) | P5 1P 手模通用几何与权重原语：`build_finger_frame`、`forearm_wrist_blend`（§6.3 腕部防反撬对称曲线）、`eval_tps`、`smooth_hand_palm_finger_weights`、**`fix_interdigital_webbing_weights`（§3.1 正式标配：四指指蹼背腹分层抗拉伸回锚 + 虎口 `F0-F1` 跨指污染清零回补 `Hand`）**、`smooth_wrist_weights_topo`、**`cap_shoulder_open_loops`（§2 正式标配：零延展原肩口微拱封堵，100% 纯 `UpperArm`，保留 `extend_shoulder_domes_to_x` 供历史工程兼容）**、`verify_compiled_1p_arms`，以及 §7.2 测试项原语 `subdivide_hand_loop_crease_preserving`（裸手 1 级折痕保形 Loop 细分 + Taubin 平滑） | 源臂/袖提取边界、材质名（如 `skin`/`body`）、掌宽比例、独立指甲识别、宽袖水密或分层选型、§7 纤手/光滑测试项选用与 1P 专属图集策略由各角色 `p5_build_1p_arms.py` 按模传参 |
 | [dev/shared/lib/jiggle_z_align_kit.py](../../../dev/shared/lib/jiggle_z_align_kit.py) | 通用物理骨数学/备份/质心/SMD/QCI/仿真与门禁原语：`euler_to_mat`、`mat_to_euler`、`min_rot_between`、`compute_jiggle_z_aligned_rot`（子骨/叶骨质心 `+Z` 对齐）、`sync_pre_p4_backup`、`collect_bone_vertex_centroids`、`parse_smd_skeleton`、`rewrite_smd_skeleton`、`rewrite_smd_skeleton_hp`、`write_definebones_qci`、`build_jigglebone_qci_text`、`sim_chain_verify`、`verify_jiggle_single_bone_stability`、`inspect_compiled_jiggle_flags`、`measure_static_vvd_drift` | 每根物理骨的段长、刚度、阻尼、限角与链分组必须按具体发长/裙型/饰品实测定制并传入；叶骨严禁套用固定轴轮换 |
-| [dev/shared/lib/pack_pipeline_kit.py](../../../dev/shared/lib/pack_pipeline_kit.py) | P2/P7 通用编译、门禁与安全封包原语：`sha256_file`、`snapshot_file_state`、`compile_qc_nekomdl`、`eval_mdl_flex_rules`、`verify_compiled_3p_mdl`、`verify_tpose_and_phy_constraints`、`build_addoninfo_text`、`pack_vpk_ascii_safe`、`extract_and_verify_vpk_crc`、`verify_readonly_sources_and_game_addons` | 各角色通过参数传入期望骨数、`proctype` 计数、嘴部闭颌档位与目标 VPK 路径；不替角色决定发布版本号或交付文案 |
+| [dev/shared/lib/pack_pipeline_kit.py](../../../dev/shared/lib/pack_pipeline_kit.py) | P2/P7 通用编译、门禁与安全封包原语：`sha256_file`、`snapshot_file_state`、`compile_qc_nekomdl`、`eval_mdl_flex_rules`、`verify_compiled_3p_mdl`、`verify_tpose_and_phy_constraints`、`build_addoninfo_text`、`pack_vpk_ascii_safe`、`extract_and_verify_vpk_crc`、`verify_readonly_sources_and_game_addons` | 各角色通过参数传入期望骨数、`proctype` 计数与目标 VPK 路径；不替角色决定发布版本号或交付文案 |
 | [dev/shared/lib/qa_render_kit.py](../../../dev/shared/lib/qa_render_kit.py) | 独立自包含 Source 1 编译态 Blender 5.x 渲染与拼图底座（零历史工程依赖，宿主机/Blender 双环境可用）：`decode_vtf_raw`、`parse_vmt_kv`、`resolve_vmt`、`stitch_grid`、`smd_euler_to_quat`、`AnimDecoder`、`decode_viewmodel_anim_world`、`parse_vrd_file`、`evaluate_vrd_helpers`、`connect_dx_normal_map`、`load_vtf_to_bpy_image`（支持多帧回调）、`make_blender_material`、`CompiledModel`、`reset_scene`、`aim_camera`、`aim_camera_fov`、`add_ground_grid`、`add_studio_fill`、`build_sim_pose`、`build_hand_tester_open` | 仅封装编译态资产加载、DX 法线翻转与基础布光；各角色 `qa_helper.py` 仅做极薄包装（如自定义多帧表情/透明材质规则），各阶段机位与姿势由 `p2/p3/p5/p6/p7_render_*.py` 按角色身高/卖点定制 |
 | [dev/shared/lib/build_sequence_qci.py](../../../dev/shared/lib/build_sequence_qci.py) | 方案 A2 序列母脚本 + Gate 8 校验函数 `parse_mdl_vm_fast`、`DancePackVfs`、`verify_dance_pack_gate8` | 自包含读取 `dev/shared/sequences/animation_zoey.qci` |
 | [dev/shared/lib/bill_deathpose_kit.py](../../../dev/shared/lib/bill_deathpose_kit.py) | 比尔牺牲静态尸体（`namvet_deathpose.mdl`）跨角色通用库：`load_bind_skeleton_world`、`assert_bind_skeleton_matches_meshes`（强制验 `proportions.smd`）、`make_vrded_arm_rot`（纯单轴屈肘+VRD旋前）、`make_relaxed_fingers_rot`、`get_default_sitting_pose`、`build_deathpose_smds`（支持参数 FK 与 `custom_delta_w` 外部/Blender 摆姿）、`make_deathpose_qc_text`、`assert_deathpose_qc_gates`、`compile_deathpose_qc`、`verify_deathpose_mdl`、`render_deathpose_qa_suite`（6 宫格+自动对焦 10 英寸手部微距） | **底座通用、姿势逐模分析**：公共库负责防拉伸/防错轴/编译/门禁/微距审图，但默认预设按 0° T-Pose 标定，**严禁不经分析直接硬套**；每个新角色须先实测源模臂角（A-Pose 必扣静止角）、腿臂比例、服饰/裙/发/尾二级骨及 VTA 帧权重后在 `single/p5b_build_bill_deathpose.py` 定制传参 |
 | [dev/shared/qc_templates/](../../../dev/shared/qc_templates/) | `zoey_official_68_ref.smd`、`survivor_teenangst_physics.smd`、**`arms_bonemerge_59.qci`（新模 1P 标配）**、`attachment/hbox/bonemerge/poseparameter/ikchain/ikautoplaylock.qci` | 新工程 1P 统一用 **`arms_bonemerge_59.qci`**；`attachment.qci` 仅作标准基线起手模板，**严禁不经实测直接照搬硬编码坐标**，各模须实测腰/背/腿/头挂点 |
 | [dev/shared/sequences/](../../../dev/shared/sequences/) & [dev/shared/materials/](../../../dev/shared/materials/) | 方案 A2 8 份角色序列 QCI + 2 份 `_light` QCI + 动画 SMD；`lightwarp_anime.vtf` / `lightwarp_anime_skin.vtf` | 只读母版；`tpose`/`custom_apose` 须在工程本地 QCI 副本打布娃娃限位补丁 |
-| `tools/` 核心套件 | [foot_ik_kit.py](../../../tools/foot_ik_kit.py)（双骨隔离足 IK + 1:1 Source 仿真器 `ModRigSim` + `verify_compiled_foot_ik_mdl` + `export_posed_obj_by_material`）、[skirt_vrd_tuner.py](../../../tools/skirt_vrd_tuner.py)（`load_proportions_world`、`zero_skirt_root_rotations_in_smds`、`measure_skirt_rest_geometry` 静姿裙倾角/净空前置实测、`build_forearm_pronation_vrd_lines`、`build_forward_fold_skirt_vrd_block`、`build_1d_bspline_skirt_vrd_block` 含静姿零泄漏断言与 `extra_anchor_shifts`、`verify_all_skirt_and_foot_vrd_zero_neg_w`、`audit_skirt_thigh_penetration` 13 姿编译态 3D 裙-腿穿模与零腿权离线硬门禁）、[vrd_sim/server.py](../../../tools/vrd_sim/server.py)（Three.js 交互 VRD/物理调参器） | 强角色专属预处理（如共面拆槽 `split_sided_faces`、内裤防穿模退化向量 `sanitize_outward`、贴身衣穿模扫描与大腿运动学核验）仍应结合源模材质/UV/体型在各自工程脚本中按需实现与微调 |
+| `tools/` 核心套件 | [foot_ik_kit.py](../../../tools/foot_ik_kit.py)（双骨隔离足 IK + 1:1 Source 仿真器 `ModRigSim` + `verify_compiled_foot_ik_mdl` + `export_posed_obj_by_material`）、[skirt_vrd_tuner.py](../../../tools/skirt_vrd_tuner.py)（`load_proportions_world`、`zero_skirt_root_rotations_in_smds`、`measure_skirt_rest_geometry` 静姿裙倾角/净空前置实测、`build_forearm_pronation_vrd_lines`、`build_forward_fold_skirt_vrd_block`、`build_1d_bspline_skirt_vrd_block` 含静姿零泄漏断言与 `extra_anchor_shifts`、**`solve_standing_locomotion_corridor_shields` 全 32 组站立走跑 SO(3) 三链方向投影零位移走廊护盾求解**、`verify_all_skirt_and_foot_vrd_zero_neg_w`、**`audit_skirt_16dir_locomotion_smoothness` 16 方向站立走跑防死区单帧暴起硬门禁**、`audit_skirt_thigh_penetration` 13 姿编译态 3D 裙-腿穿模与零腿权离线硬门禁）、[vrd_sim/server.py](../../../tools/vrd_sim/server.py)（Three.js 交互 VRD/物理调参器） | 强角色专属预处理（如共面拆槽 `split_sided_faces`、内裤防穿模退化向量 `sanitize_outward`、贴身衣穿模扫描与大腿运动学核验）仍应结合源模材质/UV/体型在各自工程脚本中按需实现与微调 |
 
 ---
 
@@ -101,13 +101,13 @@ dev/<char>/
 4. **P3（`single/p3_build_vrd.py`）**：
    - 前臂旋前 + **足部 IK 先检鞋型**（仅高跟鞋/显著跟差鞋启用 29-trigger 双骨隔离足 IK；非高跟仅鞋底加厚的厚底/平底鞋无需足 IK，仅 P1 整体抬高接地即可）；
    - 有裙角色先跑 `measure_skirt_rest_geometry()` 实测静姿裙倾角与大腿净空（区分直筒贴身短裙 vs 大蓬裙，严禁跨裙型照搬掀角），再做护裙根骨归零与零泄漏护裙 VRD（无裙/裤装角色跳过护裙 VRD）；
-   - 编译 `game_vrd/` → 过 71 动画 `NO_ALIGN max_neg_w == 0` + **`audit_skirt_thigh_penetration()` 13 姿编译态 3D 裙-腿穿模硬门禁** + 站立与多蹲姿（42"~46" 高机位红腿近景）对照渲染。
+   - 编译 `game_vrd/` → 过 71 动画 `NO_ALIGN max_neg_w == 0` + **`audit_skirt_16dir_locomotion_smoothness()` 全 16 方向站立走跑防死区暴起硬门禁** + **`audit_skirt_thigh_penetration()` 13 姿编译态 3D 裙-腿穿模硬门禁** + 站立与多蹲姿（42"~46" 高机位红腿近景）对照渲染。
 5. **P4（`single/p4_build_jiggle.py`）**：备份纯净 P3 骨架 → 物理骨局部 `+Z` 无损对齐（叶骨按顶点质心对齐）→ 锁长 `0x0031`（及可选双层串联胸骨 `0x0071`）+ 60/20 FPS 仿真 → 编译 `game_remake/` 3P + `_light` → 静姿 VVD 漂移 `< 5e-4"`。
 6. **P5（`single/p5_build_1p_arms.py`）**：
    - 用 `rig_pose_kit.load_official_59_arms_zup()` 和 `arms_bonemerge_59.qci` 建立标准手模，逐节对齐指骨并做远端四指 2D TPS；
    - **腕部默认按 §6.3 防反撬标准配重，并一步到位调用 `view_arms_kit.fix_interdigital_webbing_weights()`** 完成四指指蹼背腹分层抗拉伸回锚 + 虎口 `F0-F1` 跨指污染清零回补 `Hand`（根治 Hand Tester 外展拉伸连带拽起指根皮肤与虎口折痕）；
    - **袖身按 §4.1 独立选型**，保留原有连续随转和分层防扭/§7.4 测试项两种做法；**纤手微调与消除线条偏硬光滑细分仍归属 04 手册 §7 测试项按需选用**；
-   - 保留纯 `UpperArm` 肩穹顶至 `|X| = 2.45"`（锚定真实不透明布料 UV 防 `$alphatest` 镂空）、零禁用骨和 `idle 0x0` 无 `loop`；编译后按 §6.4 检查左右腕切片、Hand Tester 五指极限外展/紧握拳/极限掌屈动作及 91° FOV 持枪动作。
+   - **采用零延展原肩口微拱封堵**（调用 `view_arms_kit.cap_shoulder_open_loops`，仅顺原自然肩口闭环微拱 `+0.24"` 堵死开放空洞，不向内横折延展，锚定真实不透明有效 UV 防 `$alphatest` 镂空，100% 纯 `UpperArm`）、零禁用骨和 `idle 0x0` 无 `loop`；编译后按 §6.4 检查左右腕切片、Hand Tester 五指极限外展/紧握拳/极限掌屈动作及 91° FOV 持枪动作。
 7. **P6（`single/p6_render_vgui.py` + `single/p6_build_vgui_audit.py`）**：编译态 3P 按**纯透明超近景大头占比标准**（HUD 聚焦人脸核心、严禁因塞全长耳/高头饰拉远镜头）渲染 512 VGUI + `256×256` Baseline RGB `addonimage.jpg` + 材质双向可达审计。
 8. **P7（`single/p7_pack_and_verify.py` + `single/p7_render_qa.py`）**：ASCII 暂存封包中文 VPK → 直接从成品 VPK 解包跑全量二进制总审（有裙角色须复过 `audit_skirt_thigh_penetration()` 3D 穿模硬门禁）与成品九宫格渲染 → 单人实机定型。
 
@@ -166,7 +166,7 @@ dev/<char>/
    - **骨架与 QC**：骨骼 `<= 128`；QC 含 `$DiscardVertexAnimationNormals` 与 `$mostlyopaque`；全骨 `prop_dq <= 0.05°`（理论 `0.00°`，`tpose`/`custom_apose` 验 `.phy` 对称上臂限位）；`Spine2` 零权；接地 `z_min ≈ 0.02"`；非 Zoey 骨零 Delta `< 1e-5"`；
    - **站姿体检**：`diagnose_standing_rig()` 无 `[HIGH]` 告警（参考：`Calm_Pan |Hd-PelX| <= 0.80"`、`R/L <= 3.2x`、`Stand_Rifle R_Valg <= 23.0°`、`WalkN_Rifle L_max <= 1.10"`、`Pelvis` 居中误差 `≈ 0`）；
    - **全武器握持与 31 挂点**：**`diagnose_melee_weapon_grip()` 零 `[HIGH]` 告警**（全部 11 根武器骨含 `L_weapon_bone` 齐全零权零旋转、`weapon_bone`/`L_weapon_bone` 握拳口袋残留误差 `<= 0.15"`、31 挂点齐全且必含 `weapon_bone`/`L_weapon_bone`、全 15 种官方近战 + 步枪/手枪 + 3/4/5 槽手持物品实测贴合）；**腰/背/腿/头挂点已按当前模型含外套/裙摆/背包的外表面轮廓实测定制**（3/4/5 槽未手持挂点 `molotov`/`grenade`/`medkit`/`pills` 与 `pistol` 贴合腰背不悬肋、不埋厚衣/背包、`survivor_light` 前向朝向正确）；
-   - **网格、权重与面部**：单 StripGroup 顶数 `< 65,535` 且 `max(idx) < numVerts`（VTX 16-bit 顶点寻址硬上限，静态 Mesh 无固定面数硬限）；`coincident_diff_w == 0`；裙摆断崖 `cliffs(L1>=1.2) == 0`；内裤 8 姿 `min_sd > 0`；`mouth=1` + 59 官控（`jaw_drop@42`）+ 22 帧纯净 VTA + 按用户偏好选定嘴部闭颌策略（生动情绪档 / 官模闭颌档，见 01 手册第 5 节）；口腔闭嘴净距 `>= 0.30"`。
+   - **网格、权重与面部**：单 StripGroup 顶数 `< 65,535` 且 `max(idx) < numVerts`（VTX 16-bit 顶点寻址硬上限，静态 Mesh 无固定面数硬限）；`coincident_diff_w == 0`；裙摆断崖 `cliffs(L1>=1.2) == 0`；内裤 8 姿 `min_sd > 0`；`mouth=1` + 59 官控（`jaw_drop@42`）+ 22 帧纯净 VTA + 官模级干净闭颌门控（见 01 手册第 5 节）；口腔闭嘴净距 `>= 0.30"`。
 
 4. **Gate 4 · 序列与群服跳舞包（Gate 8）**
    - 方案 A2 零 `zoey_clones`、0 重名、0 坏 autolayer；L4D2 四人 `0` 男骨；
@@ -175,7 +175,7 @@ dev/<char>/
 5. **Gate 5 · 足部 IK & 护裙 VRD**
    - **先检鞋型**：非高跟仅鞋底加厚（厚底/平底鞋）仅整体抬高接地、无需做足 IK 修复；高跟鞋启用 29-trigger 双骨隔离足 IK；
    - 全部已启用的足 IK /（有裙时）护裙归零 VRD 遍历 71 动画 `NO_ALIGN max_neg_w == 0.0000`；站立接地误差 `0.0000°` 且 7 姿接地无陷地无翘尖；
-   - **有裙角色硬门禁**：纯裙顶点 `Thigh/Calf` 残留权重 `== 0`、B-Spline 绑定静姿泄漏 `<= 0.60°`、编译态与 VPK 解包态均须通过 `skirt_vrd_tuner.audit_skirt_thigh_penetration()` 13 姿 3D 裙-腿穿模硬门禁。
+   - **有裙角色硬门禁**：纯裙顶点 `Thigh/Calf` 残留权重 `== 0`、B-Spline 绑定静姿泄漏 `<= 0.60°`、编译态与 VPK 解包态均须通过 `skirt_vrd_tuner.audit_skirt_16dir_locomotion_smoothness()` 全 16 方向站立走跑防死区暴起硬门禁（`min_ws >= 0.20`，防横移/斜跑单帧暴起）与 `skirt_vrd_tuner.audit_skirt_thigh_penetration()` 13 姿 3D 裙-腿穿模硬门禁。
 
 6. **Gate 6 · 物理骨 & 倒地修复**
    - 全部物理骨局部 `+Z` 对齐 `min(Z·dir) > 0.999999`（叶骨按顶点质心对齐）、锁长 `flags == 0x0031`（可选双层胸骨 base 为 `0x0071`）、禁用 `pitch_constraint`；
@@ -187,11 +187,11 @@ dev/<char>/
 
 8. **Gate 8 · 1P 手模硬指标**
    - 新模基于标准 **Z-up 原生 59 官骨**（偏差 `< 1e-3°`，可选追加 `+N` 锁长 `0x0031` 物理骨，仅前 59 官骨写 `$bonemerge`）、`idle` 标志 `0x0`（无 `loop`）、`diff_w == 0`、`Clavicle/Spine/Neck/Pelvis/thumbroot == 0`；
-   - 肩端延展至 `|X| <= 2.45"`（不透明有效 UV 锚点）；**四指指蹼背腹分层回锚 + 虎口 `F0-F1` 零跨指污染**（Hand Tester 五指极限外展不连带拽起指根皮肤、握拳手背无凹坑）；
+   - **原肩口零延展微拱封堵**（保留自然上臂/袖口切口轮廓、不向内横折延展、`0` 开放边、锚定不透明有效 UV、100% 纯 `UpperArm`）；**四指指蹼背腹分层回锚 + 虎口 `F0-F1` 零跨指污染**（Hand Tester 五指极限外展不连带拽起指根皮肤、握拳手背无凹坑）；
    - 30 指节居中 `<= 0.15"`、左右腕 VVD 切片与屈腕回放通过（04 手册 §6.4）、91° FOV（含冻结锁骨第三方武器）`near_screen_occluders == 0`。
 
 9. **Gate 9 · 材质与 VGUI 双向审计**
-   - 3P 材质 `<= 32` 槽且全带 `$nodecal 1`；零前置包 `0` PBR / `0` NekoToon；0 孤立 VTF / 0 缺失 VTF；1P 复用 3P 贴图（`0` 冗余大 VTF）；
+   - 3P 材质 `<= 32` 槽且全带 `$nodecal 1`；零前置包 `0` PBR / `0` NekoToon（若使用 `NekoToon` 须显式写 `"$Outline" "0"` 防隐式屏幕空间描边远景变粗）；0 孤立 VTF / 0 缺失 VTF；1P 复用 3P 贴图（`0` 冗余大 VTF）；
    - 512 VGUI VTF 7.2 Clamp（推荐全三张均用纯透明 8-bit Alpha **`0x200C`** + 12 轮 RGB 扩边，兼容 `0x000C`），**必须含完整 Alpha 加权 Mipmap 链（`mips == floor(log2(max(w,h)))+1`，512 必为 10 级，严禁手写 `mips=1` 触发 Source 1 复用缓冲串图）且 VGUI VMT 必带 `"$nolod" "1"`**；
    - HUD/大厅符合**纯透明超近景大头占比标准**（头宽占 `85%~95%`、人脸核心占 `55%~70%`），倒地立绘符合**实机 `@Idle_Incap` 水平背影标准**（经 `ModRigSim` 1:1 渲染、头左裙右、宽占 `80%~92%`、`0` 裁切）。
 

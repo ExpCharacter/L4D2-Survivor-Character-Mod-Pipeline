@@ -20,6 +20,7 @@
 !/dev/
 /dev/*
 !/dev/shared/
+/dev/shared/rollback/
 /dev/shared/rollback_*/
 
 # 4. 核心自研工具脚本（排除第三方便携二进制环境与大体积工具）

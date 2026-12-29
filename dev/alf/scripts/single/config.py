@@ -146,11 +146,11 @@ SHOES_TARGET_Z_MIN = 0.02
 FOOT_IK_TARGET_Z = 2.75      # Remilia 双骨足部 IK 目标 Z（1.14x 真实脚踝高 ~3.41"）
 
 HYBRID_PBR = True
-HAIR_SHADER_MODE = "H0"      # "H0": beta1-beta3 初版纯平 VLG + lightwarp_anime + 原版发色(无 hair_n); "H1": PBR; "H2": VLG + lightwarp_hair
+HAIR_SHADER_MODE = "H2"      # "H2": 1.1.2 方案A 纯拆包精校 VLG 樱粉发 + 专属 lightwarp_hair + 0.45x hair_n; "H0": 初版; "H1": PBR
 VTF_LOSSLESS = True          # 全无损 VTF 7.2 RGBA8888
 NORMAL_DX_GREEN_DOWN = True  # Source 1 / NekoShader PBR 严格 DirectX (-Y) 法线
 BASE_EMISSIVE_FLOOR = 0.030  # 通用基础托底
-SKIN_EMISSIVE_FLOOR = 0.048  # 脸/皮肤清透夜图托底，与头发 (0.045) / PBR 衣服 (0.055) 统一明度
+SKIN_EMISSIVE_FLOOR = 0.048  # 1.1.5 方案 1 清透瓷白粉桃肌托底（暗图护脸不发灰，与樱粉发/PBR 衣服明度和谐统一）
 PBR_EMISSION_TINT = "[0.055 0.055 0.058]"  # C1 PBR 衣服/金属微冷清透托底，防弱 cubemap 图沉暗
 
 # ---------------------------------------------------------------------------
@@ -365,6 +365,6 @@ EXPECTED_3P_PROCTYPE_VRD = {0: 117, 2: 11}
 EXPECTED_3P_PROCTYPE_REMAKE = {0: 64, 2: 11, 5: 53}
 
 # Metadata（严格遵守门禁 2 规范）
-ADDON_AUTHOR = "Gemini 4 Neon"
+ADDON_AUTHOR = "Gemini Neon"
 ADDON_TITLE_ZOEY = f"{CHAR_CN_NAME}替换佐伊"
 ADDON_DESC_ZOEY = f"{CHAR_CN_NAME}替换佐伊"

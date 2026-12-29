@@ -1370,6 +1370,447 @@ def smooth_wrist_weights_topo(
     return {"smoothed_nodes": len(eligible), "iters": iters, "lam": lam}
 
 
+def fix_alf_saddle_webbing_and_thumb_cleft(
+    out_pos: np.ndarray,
+    tris: list,
+    vert_part: list[str],
+    skin_weights: list[list[tuple[str, float]]],
+    off_world: dict[str, np.ndarray],
+    nail_vids: set[int],
+    targets: dict[str, np.ndarray],
+    skin_mat_name: str = "skin",
+    hand_anchor_palm: float = 0.62,
+    hand_anchor_back: float = 0.35,
+    u_above_saddle: float = 0.16,
+    smooth_iters: int = 6,
+) -> dict:
+    """
+    04 手册 §3.1 标配（阿芙实模正中鞍点适配）：
+    - 仅在两指正中鞍带 s ∈ [0.45, 0.55] 提取真实指缝分叉槽底 u_saddle（排除圆柱指干侧壁虚高 u，
+      100% 保护分叉点以上独立指干单指对称权重，杜绝食指葫芦收腰）；
+    - 背腹分层抗拉伸回锚（掌心侧/游离缘 ~0.62 锚定 Hand + 50/50 两指过渡，掌背侧 ~0.35 保握拳饱满无凹坑）；
+    - 全量扫描裸手非指甲节点，清零全部虎口 F0-F1..4 跨指混叠并回补 Hand + 2-ring 域隔离局部平滑。
+    """
+    def rkey(p: np.ndarray) -> tuple[float, float, float]:
+        return (round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4))
+
+    def _is_pip_or_dip(wm: dict[str, float]) -> bool:
+        return any(
+            "_Finger" in bn and bn.endswith(("01", "11", "21", "31", "41", "02", "12", "22", "32", "42")) and w > 0.20
+            for bn, w in wm.items()
+        )
+
+    pos_groups: dict[tuple[float, float, float], list[int]] = defaultdict(list)
+    key_pos: dict[tuple[float, float, float], np.ndarray] = {}
+    key_is_nail: set[tuple[float, float, float]] = set()
+    adj: dict[tuple[float, float, float], set[tuple[float, float, float]]] = defaultdict(set)
+    for mname, (v0, v1, v2), _, _ in tris:
+        if mname != skin_mat_name or vert_part[v0] != "hand":
+            continue
+        ks = [rkey(out_pos[v]) for v in (v0, v1, v2)]
+        for k, v in zip(ks, (v0, v1, v2)):
+            pos_groups[k].append(v)
+            key_pos.setdefault(k, out_pos[v])
+            if v in nail_vids:
+                key_is_nail.add(k)
+        for i in range(3):
+            a, b = ks[i], ks[(i + 1) % 3]
+            if a != b:
+                adj[a].add(b)
+                adj[b].add(a)
+
+    node_w: dict[tuple[float, float, float], dict[str, float]] = {}
+    for k, vs in pos_groups.items():
+        acc = defaultdict(float)
+        for vi in vs:
+            for bn, w in skin_weights[vi]:
+                acc[bn] += w
+        node_w[k] = reduced_weights_dict(acc)
+
+    touched_nodes: set[tuple[float, float, float]] = set()
+    protected_shaft_nodes: set[tuple[float, float, float]] = set()
+    cleft_reports = {}
+
+    for _, side_u in SIDES:
+        hb = f"{P}{side_u}_Hand"
+        p_ha = targets[hb]
+        p_f1, p_f2, p_f4 = targets[f"{P}{side_u}_Finger1"], targets[f"{P}{side_u}_Finger2"], targets[f"{P}{side_u}_Finger4"]
+        back_dir = norm_vec(np.cross(p_f2 - p_ha, p_f1 - p_f4))
+        if float(np.dot(off_world[f"{P}{side_u}_Finger01"][:3, 3] - p_ha, back_dir)) > 0.0:
+            back_dir = -back_dir
+
+        side_keys = [
+            k for k, p in key_pos.items()
+            if k not in key_is_nail
+            and ((side_u == "L" and p[0] > 0.0) or (side_u == "R" and p[0] < 0.0))
+            and not any(tag in bn for bn in node_w[k] for tag in ("UpperArm", "Forearm", "Driven_ulna", "Finger0"))
+            and not _is_pip_or_dip(node_w[k])
+        ]
+
+        for dA, dB in ((1, 2), (2, 3), (3, 4)):
+            fA0, fA1 = f"{P}{side_u}_Finger{dA}", f"{P}{side_u}_Finger{dA}1"
+            fB0, fB1 = f"{P}{side_u}_Finger{dB}", f"{P}{side_u}_Finger{dB}1"
+            pA, pA1 = targets[fA0], targets[fA1]
+            pB, pB1 = targets[fB0], targets[fB1]
+
+            ax = norm_vec(0.5 * (norm_vec(pA1 - pA) + norm_vec(pB1 - pB)))
+            vAB = pB - pA
+            vAB_perp = vAB - ax * float(np.dot(vAB, ax))
+            span = float(np.linalg.norm(vAB_perp))
+            e_lat = vAB_perp / max(1e-8, span)
+            e_back = norm_vec(back_dir - ax * float(np.dot(back_dir, ax)) - e_lat * float(np.dot(back_dir, e_lat)))
+            u_pip_max = min(float(np.dot(pA1 - pA, ax)), float(np.dot(pB1 - pB, ax))) - 0.28
+
+            saddle_us = []
+            proj_cache = {}
+            for k in side_keys:
+                p = key_pos[k]
+                s_val = float(np.dot(p - pA, e_lat)) / max(1e-8, span)
+                if not (-0.10 <= s_val <= 1.10):
+                    continue
+                s_cl = max(0.0, min(1.0, s_val))
+                p_base = (1.0 - s_cl) * pA + s_cl * pB
+                u_val = float(np.dot(p - p_base, ax))
+                h_back = float(np.dot(p - p_base, e_back))
+                if abs(h_back) > 0.85:
+                    continue
+                proj_cache[k] = (s_val, u_val, h_back)
+                if 0.45 <= s_val <= 0.55 and -0.35 <= u_val <= min(1.05, u_pip_max):
+                    saddle_us.append(u_val)
+
+            if not saddle_us:
+                continue
+            u_saddle = float(max(saddle_us))
+            u_cap = u_saddle + u_above_saddle
+            cnt = 0
+            ha_palm_eff = hand_anchor_palm - (0.05 if (dA, dB) == (3, 4) else 0.0)
+            for k, (s_val, u_val, h_back) in proj_cache.items():
+                if u_val > u_cap + 0.03:
+                    protected_shaft_nodes.add(k)
+                    continue
+                w_lat = smoothstep01((s_val - 0.25) / 0.17) * (1.0 - smoothstep01((s_val - 0.58) / 0.17))
+                if w_lat <= 1e-5:
+                    continue
+                w_ax = smoothstep01((u_val - (-0.42)) / 0.34) * (1.0 - smoothstep01((u_val - (u_saddle - 0.03)) / (u_above_saddle + 0.03)))
+                alpha = w_lat * w_ax
+                if alpha <= 1e-5:
+                    continue
+
+                wm = dict(node_w[k])
+                w_pool = wm.get(hb, 0.0) + wm.get(fA0, 0.0) + wm.get(fB0, 0.0)
+                if w_pool < 0.55:
+                    continue
+
+                t_back = smoothstep01((h_back - (-0.10)) / 0.35)
+                ha_base = ha_palm_eff * (1.0 - t_back) + hand_anchor_back * t_back
+                u_norm = max(0.0, min(1.0, (u_val + 0.35) / max(0.35, u_saddle + 0.35)))
+                w_hand_tgt = ha_base + (1.0 - ha_base) * (1.0 - smoothstep01(u_norm)) * 0.55
+                rem_f = max(0.0, 1.0 - w_hand_tgt)
+                frac_B = smoothstep01((s_val - 0.26) / 0.48)
+
+                new_wm = {bn: val for bn, val in wm.items() if bn not in (hb, fA0, fB0)}
+                new_wm[hb] = (1.0 - alpha) * wm.get(hb, 0.0) + alpha * (w_pool * w_hand_tgt)
+                new_wm[fA0] = (1.0 - alpha) * wm.get(fA0, 0.0) + alpha * (w_pool * rem_f * (1.0 - frac_B))
+                new_wm[fB0] = (1.0 - alpha) * wm.get(fB0, 0.0) + alpha * (w_pool * rem_f * frac_B)
+
+                node_w[k] = reduced_weights_dict(new_wm)
+                touched_nodes.add(k)
+                cnt += 1
+            cleft_reports[f"{side_u}_F{dA}F{dB}"] = {"u_saddle": round(u_saddle, 3), "adjusted_nodes": cnt}
+
+    smooth_ring = set(touched_nodes)
+    for k in list(touched_nodes):
+        for nb in adj[k]:
+            if nb in key_is_nail or nb in protected_shaft_nodes:
+                continue
+            wm = node_w[nb]
+            if not any(tag in bn for bn in wm for tag in ("UpperArm", "Forearm", "Driven_ulna", "Finger0")) and not _is_pip_or_dip(wm):
+                smooth_ring.add(nb)
+
+    for _ in range(smooth_iters):
+        nxt = {}
+        for k in smooth_ring:
+            nbs = [nb for nb in adj[k] if nb in node_w and nb not in key_is_nail and not _is_pip_or_dip(node_w[nb])]
+            if not nbs:
+                continue
+            acc = defaultdict(float)
+            lam = 0.36 if k in touched_nodes else 0.22
+            for bn, w in node_w[k].items():
+                acc[bn] += (1.0 - lam) * w
+            p0 = key_pos[k]
+            iws = [1.0 / max(0.03, float(np.linalg.norm(key_pos[nb] - p0))) for nb in nbs]
+            s_iw = sum(iws)
+            for nb, iw in zip(nbs, iws):
+                f = lam * iw / s_iw
+                for bn, w in node_w[nb].items():
+                    acc[bn] += f * w
+            nxt[k] = reduced_weights_dict(acc)
+        for k, wm in nxt.items():
+            node_w[k] = wm
+
+    thumb_cleft_nodes: set[tuple[float, float, float]] = set()
+    for k in pos_groups:
+        if k in key_is_nail:
+            continue
+        p = key_pos[k]
+        side_u = "L" if float(p[0]) >= 0.0 else "R"
+        hb = f"{P}{side_u}_Hand"
+        wm = dict(node_w[k])
+        f0s = [(bn, w) for bn, w in wm.items() if bn.startswith(f"{P}{side_u}_Finger0") and w > 1e-4]
+        f14s = [(bn, w) for bn, w in wm.items() if bn.startswith(f"{P}{side_u}_Finger") and not bn.startswith(f"{P}{side_u}_Finger0") and w > 1e-4]
+        if f0s and f14s:
+            drop = f14s if sum(w for _, w in f0s) >= sum(w for _, w in f14s) else f0s
+            for bn, w in drop:
+                wm.pop(bn, None)
+                wm[hb] = wm.get(hb, 0.0) + w
+            node_w[k] = reduced_weights_dict(wm)
+            thumb_cleft_nodes.add(k)
+
+    tc_ring: set[tuple[float, float, float]] = set()
+    if thumb_cleft_nodes:
+        tc_ring = set(thumb_cleft_nodes)
+        for _ in range(2):
+            for k in list(tc_ring):
+                for nb in adj[k]:
+                    if nb not in key_is_nail and not any(t in bn for bn in node_w[nb] for t in ("UpperArm", "Forearm", "Driven_ulna")):
+                        tc_ring.add(nb)
+        for _ in range(6):
+            nxt_tc = {}
+            for k in tc_ring:
+                if any(t in bn for bn in node_w[k] for t in ("UpperArm", "Forearm", "Driven_ulna")):
+                    continue
+                cur_m = node_w[k]
+                has0 = any("_Finger0" in bn and w > 1e-4 for bn, w in cur_m.items())
+                has14 = any("_Finger" in bn and "_Finger0" not in bn and w > 1e-4 for bn, w in cur_m.items())
+                nbs = []
+                for nb in adj[k]:
+                    if nb not in node_w or nb in key_is_nail:
+                        continue
+                    nm = node_w[nb]
+                    if any(t in bn for bn in nm for t in ("UpperArm", "Forearm", "Driven_ulna")):
+                        continue
+                    nb0 = any("_Finger0" in bn and w > 1e-4 for bn, w in nm.items())
+                    nb14 = any("_Finger" in bn and "_Finger0" not in bn and w > 1e-4 for bn, w in nm.items())
+                    if (has0 and nb14) or (has14 and nb0):
+                        continue
+                    nbs.append(nb)
+                if not nbs:
+                    continue
+                acc = defaultdict(float)
+                lam = 0.35 if k in thumb_cleft_nodes else 0.22
+                for bn, w in cur_m.items():
+                    acc[bn] += (1.0 - lam) * w
+                p0 = key_pos[k]
+                iws = [1.0 / max(0.03, float(np.linalg.norm(key_pos[nb] - p0))) for nb in nbs]
+                s_iw = sum(iws)
+                for nb, iw in zip(nbs, iws):
+                    f = lam * iw / s_iw
+                    for bn, w in node_w[nb].items():
+                        acc[bn] += f * w
+                nxt_tc[k] = reduced_weights_dict(acc)
+            for k, wm in nxt_tc.items():
+                node_w[k] = wm
+        for k in tc_ring:
+            side_u = "L" if float(key_pos[k][0]) >= 0.0 else "R"
+            hb = f"{P}{side_u}_Hand"
+            wm = dict(node_w[k])
+            f0s = [(bn, w) for bn, w in wm.items() if bn.startswith(f"{P}{side_u}_Finger0") and w > 1e-4]
+            f14s = [(bn, w) for bn, w in wm.items() if bn.startswith(f"{P}{side_u}_Finger") and not bn.startswith(f"{P}{side_u}_Finger0") and w > 1e-4]
+            if f0s and f14s:
+                drop = f14s if sum(w for _, w in f0s) >= sum(w for _, w in f14s) else f0s
+                for bn, w in drop:
+                    wm.pop(bn, None)
+                    wm[hb] = wm.get(hb, 0.0) + w
+                node_w[k] = reduced_weights_dict(wm)
+
+    for k in (smooth_ring | thumb_cleft_nodes | tc_ring):
+        wl = sorted(node_w[k].items(), key=lambda kv: (-kv[1], kv[0]))
+        for vi in pos_groups[k]:
+            skin_weights[vi] = list(wl)
+
+    print(
+        f"  [1P Webbing & Thumb Cleft Fix] saddle_nodes={len(touched_nodes)}, "
+        f"thumb_cleft_fixed={len(thumb_cleft_nodes)}, clefts={cleft_reports}"
+    )
+    return {
+        "hand_anchor_palm": hand_anchor_palm,
+        "hand_anchor_back": hand_anchor_back,
+        "u_above_saddle": u_above_saddle,
+        "touched_webbing_nodes": len(touched_nodes),
+        "thumb_cleft_fixed": len(thumb_cleft_nodes),
+        "clefts": cleft_reports,
+    }
+
+
+def apply_watertight_puff_weights(
+    records: list,
+    off_world: dict[str, np.ndarray],
+    t_start: float = 0.20,
+    t_end: float = 0.825,
+) -> tuple[list, dict]:
+    """
+    04 手册 §7.4 [测试项修复] 阿芙宽袖水密清零 Forearm + 均匀 FD -> DU 线性过渡：
+    - 三零水密前提：0 网格切开、0 接缝收缩、0 新增封口内衬三角面；
+    - 精准识别阿芙 body_a / body_a_sided 的 4 个实测 UV 面板：
+      * puff_stripe (u∈[0.29,0.57], v∈[0.53,0.94]): 黑色灯笼泡泡袖主身；
+      * inner_cap   (u<0.25, v<0.30): 袖口内部封底圆锥；
+      * cuff_trim   (u>0.62, v>0.85): 反折袖口内沿；
+      * cuff_body   (u>=0.25, v<0.30): 蓝白金纹翻边袖口外壳；
+    - puff_stripe & inner_cap 保留原 UpperArm 肘部过渡，彻底清零 Forearm，
+      剩余权重按肘至腕轴向投影 t ∈ [t_start, t_end] 线性过渡 Forearm_driven -> Driven_ulna（t > 0.78 保留原 Hand）；
+    - cuff_body / cuff_trim 保持原 §6.3 腕部曲线并把 t≈0.645 处 0.0002 微量 Forearm 残渣归并至 Forearm_driven；
+    - 接缝环逐点复用同坐标 cuff 侧最终权重，硬保编译态 coincident_diff_w == 0 且全袖体 max(w_Forearm) == 0.0。
+    """
+    frames = {}
+    for _, side_u in SIDES:
+        base = f"{P}{side_u}_"
+        origin = off_world[base + "Forearm"][:3, 3]
+        axis = off_world[base + "Hand"][:3, 3] - origin
+        frames[side_u] = (base, origin, axis, float(np.dot(axis, axis)))
+
+    def panel_a(uv: np.ndarray) -> str:
+        u, v = float(uv[0]), float(uv[1])
+        if u < 0.25 and v < 0.30:
+            return "inner_cap"
+        if v < 0.30:
+            return "cuff_body"
+        if u > 0.62 and v > 0.85:
+            return "cuff_trim"
+        return "puff_stripe"
+
+    def key4(p: np.ndarray) -> tuple[float, float, float]:
+        return (round(float(p[0]), 4), round(float(p[1]), 4), round(float(p[2]), 4))
+
+    def strip_tiny_fa(ws: list[tuple[str, float]], base: str) -> list[tuple[str, float]]:
+        wd = dict(ws)
+        fa_bn = base + "Forearm"
+        w_fa = wd.pop(fa_bn, 0.0)
+        if w_fa > 1e-8:
+            wd[base + "Forearm_driven"] = wd.get(base + "Forearm_driven", 0.0) + w_fa
+            return reduced_weights_list(wd)
+        return list(ws)
+
+    # Pass 1: 收集 cuff_body / cuff_trim 所有顶点位置对应的标准无 Forearm 权重，并用 3D 距离 (< 5e-4") 精准匹配左右接缝环
+    cuff_w_acc: dict[tuple[float, float, float], dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    cuff_pos_by_key: dict[tuple[float, float, float], np.ndarray] = {}
+    for mat, corners in records:
+        if not mat.startswith("body_a"):
+            continue
+        for p, _, uv, ws in corners:
+            tag = panel_a(uv)
+            if tag in ("cuff_body", "cuff_trim"):
+                k = key4(p)
+                side_u = "L" if float(p[0]) >= 0.0 else "R"
+                base = frames[side_u][0]
+                cuff_pos_by_key.setdefault(k, p.copy())
+                for bn, w in strip_tiny_fa(ws, base):
+                    cuff_w_acc[k][bn] += w
+
+    cuff_keys = sorted(cuff_w_acc.keys())
+    cuff_w_by_key = {k: reduced_weights_list(cuff_w_acc[k]) for k in cuff_keys}
+    cuff_pts_arr = np.array([cuff_pos_by_key[k] for k in cuff_keys], dtype=np.float64)
+    cuff_w_list = [cuff_w_by_key[k] for k in cuff_keys]
+
+    def match_cuff_seam_weight(p: np.ndarray) -> list[tuple[str, float]] | None:
+        k = key4(p)
+        if k in cuff_w_by_key:
+            return list(cuff_w_by_key[k])
+        dists = np.linalg.norm(cuff_pts_arr - p[None, :], axis=1)
+        idx_min = int(np.argmin(dists))
+        if float(dists[idx_min]) < 5e-4:
+            return list(cuff_w_list[idx_min])
+        return None
+
+    seam_puff_trim: set[tuple[float, float, float]] = set()
+    seam_cuff_cap: set[tuple[float, float, float]] = set()
+    for mat, corners in records:
+        if not mat.startswith("body_a"):
+            continue
+        for p, _, uv, _ in corners:
+            tag = panel_a(uv)
+            if tag == "puff_stripe" and match_cuff_seam_weight(p) is not None:
+                seam_puff_trim.add(key4(p))
+            elif tag == "inner_cap" and match_cuff_seam_weight(p) is not None:
+                seam_cuff_cap.add(key4(p))
+    assert len(seam_puff_trim) == 32, f"Expected 32 Alf puff_stripe/cuff_trim seam verts (16x2), got {len(seam_puff_trim)}"
+    assert len(seam_cuff_cap) == 48, f"Expected 48 Alf cuff_body/inner_cap seam verts (24x2), got {len(seam_cuff_cap)}"
+
+    # Pass 2: 对 puff_stripe & inner_cap 执行水密清零 Forearm + 均匀 FD -> DU 过渡，接缝点逐点同权
+    modified = []
+    counts = Counter()
+    max_non_skin_fa = 0.0
+    span_t = max(1e-6, t_end - t_start)
+
+    for mat, corners in records:
+        if mat == "skin":
+            modified.append((mat, corners))
+            continue
+        if not mat.startswith("body_a"):
+            # body_b01 / body_b01_sided：同步断言零 Forearm（如有微量残渣一并归并 FD）
+            nc_b = []
+            for p, n, uv, ws in corners:
+                side_u = "L" if float(p[0]) >= 0.0 else "R"
+                ws_clean = strip_tiny_fa(ws, frames[side_u][0])
+                for bn, w in ws_clean:
+                    if bn.endswith("_Forearm"):
+                        max_non_skin_fa = max(max_non_skin_fa, w)
+                nc_b.append((p, n, uv, ws_clean))
+            modified.append((mat, nc_b))
+            continue
+
+        nc = []
+        for p, n, uv, ws in corners:
+            side_u = "L" if float(p[0]) >= 0.0 else "R"
+            base, origin, axis, ax_l2 = frames[side_u]
+            tag = panel_a(uv)
+            k = key4(p)
+            if tag in ("puff_stripe", "inner_cap"):
+                matched_w = match_cuff_seam_weight(p)
+                if matched_w is not None:
+                    ws_new = matched_w
+                    counts[f"{side_u}_{tag}_seam_matched"] += 1
+                else:
+                    t = float(np.dot(p - origin, axis) / (ax_l2 + 1e-12))
+                    wd = dict(ws)
+                    ua = wd.get(base + "UpperArm", 0.0)
+                    rem = max(0.0, 1.0 - ua)
+                    if rem <= 1e-6:
+                        ws_new = [(base + "UpperArm", 1.0)]
+                    else:
+                        a_du = float(np.clip((t - t_start) / span_t, 0.0, 1.0))
+                        ha_v = wd.get(base + "Hand", 0.0) if t > 0.78 else 0.0
+                        rem_fd_du = max(0.0, rem - ha_v)
+                        ws_new = reduced_weights_list({
+                            base + "UpperArm": ua,
+                            base + "Forearm_driven": rem_fd_du * (1.0 - a_du),
+                            base + "Driven_ulna": rem_fd_du * a_du,
+                            base + "Hand": ha_v,
+                        })
+                    counts[f"{side_u}_{tag}_reweighted"] += 1
+            else:
+                ws_new = list(cuff_w_by_key[k])
+                counts[f"{side_u}_{tag}_preserved"] += 1
+
+            for bn, w in ws_new:
+                if bn.endswith("_Forearm"):
+                    max_non_skin_fa = max(max_non_skin_fa, w)
+            nc.append((p, n, uv, ws_new))
+        modified.append((mat, nc))
+
+    assert max_non_skin_fa < 1e-4, f"§7.4 gate failed: non-skin sleeve max_w_Forearm={max_non_skin_fa:.6f}"
+    rep = {
+        "mode": "watertight_7_4_linear_zero_forearm",
+        "t_range": [t_start, t_end],
+        "seam_puff_trim_verts": len(seam_puff_trim),
+        "seam_cuff_cap_verts": len(seam_cuff_cap),
+        "added_lining_tris": 0,
+        "max_non_skin_forearm_w": round(max_non_skin_fa, 6),
+        "corner_counts": dict(counts),
+    }
+    print(f"  [§7.4 Watertight Puff Sleeve Fix] {rep}")
+    return modified, rep
+
+
 def extend_skin_shoulder_domes_to_245(
     out_pos: np.ndarray,
     tris_xformed: list,
@@ -1549,7 +1990,7 @@ def build_1p_materials(game_dir: Path, used_mats: set[str]) -> dict:
     all_vmts = {
         "skin": bmat.vmt_vlg(
             f"{r3}/skin_d", lw_skin, nocull=0, phongboost=0.05, phongexponent=6,
-            rimlightboost=0.12, emissive_strength=em_skin,
+            phongtint="[1.00 0.92 0.88]", rimlightboost=0.12, emissive_strength=em_skin,
         ),
         "body_a": bmat.vmt_pbr(
             f"{r3}/body_a_d", f"{r3}/body_a_n", f"{r3}/body_a_mrao",
@@ -1776,6 +2217,11 @@ def main() -> None:
     weight_iso_stats = smooth_hand_palm_finger_weights(
         out_pos, tris_xformed, vert_part, skin_weights, off_world, nail_vids=nail_vids
     )
+    webbing_stats = fix_alf_saddle_webbing_and_thumb_cleft(
+        out_pos, tris_xformed, vert_part, skin_weights, off_world,
+        nail_vids=nail_vids, targets=fitted_targets, skin_mat_name="skin",
+        hand_anchor_palm=0.62, hand_anchor_back=0.35, u_above_saddle=0.16, smooth_iters=6,
+    )
     wrist_smooth_stats = smooth_wrist_weights_topo(
         out_pos, tris_xformed, vert_part, skin_weights, off_world, iters=2, lam=0.30
     )
@@ -1862,6 +2308,7 @@ def main() -> None:
         )
         for mnm, (v0, v1, v2), (n0, n1, n2), (u0, u1, u2) in arm_tris
     ]
+    smd_records, sleeve_74_stats = apply_watertight_puff_weights(smd_records, off_world, t_start=0.20, t_end=0.825)
     arms_smd = cfg.SHARED_DIR / "alf_arms.smd"
     idle_smd = cfg.SHARED_DIR / "alf_arms_idle.smd"
     b3p.write_mesh_smd(arms_smd, off_nodes, off_world, smd_records)
@@ -1927,8 +2374,127 @@ def main() -> None:
     assert b_cnt_vvd[f"{P}L_thumbroot"] == 0 and b_cnt_vvd[f"{P}R_thumbroot"] == 0
     assert vvd_rep["coincident_vertices_with_different_weights"] == 0
 
-    # 30 指节 VVD 居中度审计（<= 0.15"，拇指根 <= 0.20"）
+    # 虎口 F0-F1..4 跨指污染 == 0 硬门禁 + 非皮肤袖体 VVD Forearm == 0 硬门禁 + §6.4 腕切片审计 + 30 指节 VVD 居中度审计
     bname_by_id = [b.name for b in mdl1.bones]
+    thumb_cross_vvd = 0
+    for vi in range(len(vd1["vertex"])):
+        p_v = vd1["vertex"][vi]
+        su = "L" if float(p_v[0]) >= 0.0 else "R"
+        has0 = has14 = False
+        for k in range(3):
+            w_k = float(vd1["weight"][vi, k])
+            if w_k > 1e-4:
+                bn_k = bname_by_id[int(vd1["bone_id"][vi, k])]
+                if bn_k.startswith(f"{P}{su}_Finger0"):
+                    has0 = True
+                elif bn_k.startswith(f"{P}{su}_Finger"):
+                    has14 = True
+        if has0 and has14:
+            thumb_cross_vvd += 1
+    assert thumb_cross_vvd == 0, f"1P VVD thumb cleft F0-F1..4 cross-contamination detected: {thumb_cross_vvd} vertices!"
+    print("  1P Thumb cleft F0-F1..4 zero cross-contamination audit PASS: 0 vertices")
+
+    # 按 MDL mesh 材质范围核验编译态非皮肤袖体 max(w_Forearm) < 1e-4（§7.4 硬门禁）& §6.4 左右腕 VVD 切片
+    mat_names_mdl = [m.name.lower() for m in mdl1.materials]
+    vvd_mat_tags = ["unknown"] * len(vd1["vertex"])
+    for bp in mdl1.body_parts:
+        for mdl_m in bp.models:
+            base_v = int(mdl_m.vertex_offset)
+            for ms in mdl_m.meshes:
+                m_tag = mat_names_mdl[int(ms.material_index)]
+                st_v = base_v + int(ms.vertex_index_start)
+                en_v = st_v + int(ms.vertex_count)
+                for vi in range(st_v, min(en_v, len(vvd_mat_tags))):
+                    vvd_mat_tags[vi] = m_tag
+
+    sleeve_vvd_max_fa = 0.0
+    for vi in range(len(vd1["vertex"])):
+        if vvd_mat_tags[vi] == "skin":
+            continue
+        for k in range(3):
+            w_k = float(vd1["weight"][vi, k])
+            if w_k > 1e-6 and bname_by_id[int(vd1["bone_id"][vi, k])].endswith("_Forearm"):
+                sleeve_vvd_max_fa = max(sleeve_vvd_max_fa, w_k)
+    assert sleeve_vvd_max_fa < 1e-4, f"Compiled VVD sleeve max Forearm weight {sleeve_vvd_max_fa:.6f} >= 1e-4!"
+    print(f"  §7.4 Compiled VVD non-skin sleeve max(w_Forearm) = {sleeve_vvd_max_fa:.6f} (< 1e-4 PASS)")
+
+    wrist_slice_audit = {}
+    for _, side_u in SIDES:
+        b = f"{P}{side_u}_"
+        fa_pt = off_world[b + "Forearm"][:3, 3]
+        ha_pt = off_world[b + "Hand"][:3, 3]
+        u_ax = norm_vec(ha_pt - fa_pt)
+        side_rep = {}
+        for x_tgt in (9.20, 10.42, 11.00):
+            for grp_name, pred in (("all", lambda mt: True), ("skin", lambda mt: mt == "skin"), ("sleeve", lambda mt: mt != "skin")):
+                acc = {"FA": 0.0, "FD": 0.0, "DU": 0.0, "HA": 0.0}
+                cnt = 0
+                for vi in range(len(vd1["vertex"])):
+                    p_v = np.array(vd1["vertex"][vi], dtype=np.float64)
+                    if (side_u == "L" and p_v[0] <= 0.0) or (side_u == "R" and p_v[0] >= 0.0):
+                        continue
+                    if not pred(vvd_mat_tags[vi]):
+                        continue
+                    x_ax = float(np.dot(p_v - fa_pt, u_ax))
+                    if abs(x_ax - x_tgt) <= 0.30:
+                        cnt += 1
+                        for k in range(3):
+                            w_k = float(vd1["weight"][vi, k])
+                            if w_k > 1e-6:
+                                bn_k = bname_by_id[int(vd1["bone_id"][vi, k])]
+                                if bn_k == b + "Forearm": acc["FA"] += w_k
+                                elif bn_k == b + "Forearm_driven": acc["FD"] += w_k
+                                elif bn_k == b + "Driven_ulna": acc["DU"] += w_k
+                                elif bn_k == b + "Hand": acc["HA"] += w_k
+                if cnt > 0:
+                    side_rep[f"x{x_tgt:.2f}_{grp_name}"] = {
+                        "n": cnt,
+                        "FA": round(acc["FA"] / cnt, 5),
+                        "FD": round(acc["FD"] / cnt, 5),
+                        "DU": round(acc["DU"] / cnt, 5),
+                        "HA": round(acc["HA"] / cnt, 5),
+                    }
+        # 补录 10.42" ±0.15" 窄窗（04 手册 §6.4 规范）
+        n_acc = {"FA": 0.0, "FD": 0.0, "DU": 0.0, "HA": 0.0, "x_sum": 0.0}
+        n_cnt = 0
+        for vi in range(len(vd1["vertex"])):
+            p_v = np.array(vd1["vertex"][vi], dtype=np.float64)
+            if (side_u == "L" and p_v[0] <= 0.0) or (side_u == "R" and p_v[0] >= 0.0):
+                continue
+            x_ax = float(np.dot(p_v - fa_pt, u_ax))
+            if abs(x_ax - 10.42) <= 0.15:
+                n_cnt += 1
+                n_acc["x_sum"] += x_ax
+                for k in range(3):
+                    w_k = float(vd1["weight"][vi, k])
+                    if w_k > 1e-6:
+                        bn_k = bname_by_id[int(vd1["bone_id"][vi, k])]
+                        if bn_k == b + "Forearm": n_acc["FA"] += w_k
+                        elif bn_k == b + "Forearm_driven": n_acc["FD"] += w_k
+                        elif bn_k == b + "Driven_ulna": n_acc["DU"] += w_k
+                        elif bn_k == b + "Hand": n_acc["HA"] += w_k
+        if n_cnt > 0:
+            du_m, ha_m = n_acc["DU"] / n_cnt, n_acc["HA"] / n_cnt
+            side_rep["x10.42_narrow_015_all"] = {
+                "n": n_cnt,
+                "mean_x": round(n_acc["x_sum"] / n_cnt, 4),
+                "DU": round(du_m, 5),
+                "HA": round(ha_m, 5),
+                "HA_over_DU_HA": round(ha_m / max(1e-9, du_m + ha_m), 5),
+            }
+        # 硬门禁核验 §6.4 整腕与分层切片指标（因阿芙独立白翻边袖口前缘落入 10.70~11.02 窗左半侧，同步校验 skin 与 all 分层）
+        s92 = side_rep["x9.20_all"]
+        s104 = side_rep["x10.42_all"]
+        s110_all = side_rep["x11.00_all"]
+        s110_skin = side_rep["x11.00_skin"]
+        assert s92["HA"] <= 0.13, f"{side_u} x=9.20 HA={s92['HA']} > 0.13"
+        assert (s104["FA"] + s104["FD"]) <= 1e-4, f"{side_u} x=10.42 FA+FD={s104['FA']+s104['FD']} > 1e-4"
+        assert 0.45 <= s104["DU"] <= 0.52 and 0.48 <= s104["HA"] <= 0.55, f"{side_u} x=10.42 DU/HA out of range: {s104}"
+        assert (s110_all["FA"] + s110_all["FD"]) <= 1e-4 and (s110_skin["FA"] + s110_skin["FD"]) <= 1e-4
+        assert 0.15 <= s110_skin["DU"] <= 0.22 and 0.15 <= s110_all["DU"] <= 0.23, f"{side_u} x=11.00 out of range: skin={s110_skin}, all={s110_all}"
+        wrist_slice_audit[side_u] = side_rep
+    print(f"  §6.4 Left/Right wrist VVD slice audit PASS: L@10.42={wrist_slice_audit['L']['x10.42_all']}, R@10.42={wrist_slice_audit['R']['x10.42_all']}")
+
     max_finger_ecc_z = 0.0
     finger_ecc_detail = {}
     for _, side_u in SIDES:
@@ -1975,6 +2541,11 @@ def main() -> None:
         "cuff_exp_stats": cuff_exp_stats,
         "subdiv_stats": subdiv_stats,
         "weight_iso_stats": weight_iso_stats,
+        "webbing_stats": webbing_stats,
+        "sleeve_74_stats": sleeve_74_stats,
+        "sleeve_vvd_max_forearm": round(sleeve_vvd_max_fa, 6),
+        "thumb_cross_vvd": thumb_cross_vvd,
+        "wrist_slice_audit": wrist_slice_audit,
         "wrist_smooth_stats": wrist_smooth_stats,
         "materials_1p": mat1p_audit,
     }

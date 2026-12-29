@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -230,27 +230,200 @@ def _hsv_to_rgb_np(hsv: np.ndarray) -> np.ndarray:
     return np.stack([r, g, b], axis=-1)
 
 
+def _srgb_to_linear(c: np.ndarray) -> np.ndarray:
+    c = np.clip(np.asarray(c, dtype=np.float64), 0.0, 1.0)
+    return np.where(c <= 0.04045, c / 12.92, np.power((c + 0.055) / 1.055, 2.4))
+
+
+def _linear_to_srgb(c: np.ndarray) -> np.ndarray:
+    c = np.clip(np.asarray(c, dtype=np.float64), 0.0, 1.0)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(np.maximum(c, 0.0), 1.0 / 2.4) - 0.055)
+
+
+def _build_pchip_lightwarp_5pt(yp_5x3: list[list[float]]) -> Image.Image:
+    """生成 5 控制点平滑 PCHIP LINEAR 1D Lightwarp (256x16 无 Mipmap RGBA8888, u8 = round(mul * 127.5))。"""
+    us = np.linspace(0.0, 1.0, 256, dtype=np.float64)
+    xp = np.array([0.0, 0.25, 0.50, 0.65, 1.0], dtype=np.float64)
+    yp = np.array(yp_5x3, dtype=np.float64)
+    out = np.zeros((256, 3), dtype=np.float64)
+    for c in range(3):
+        y = yp[:, c]
+        dx = np.diff(xp)
+        d = np.diff(y) / dx
+        m = np.zeros(5, dtype=np.float64)
+        m[0] = d[0]
+        m[4] = d[3]
+        for k in (1, 2, 3):
+            m[k] = (2.0 / (1.0 / d[k - 1] + 1.0 / d[k])) if (d[k - 1] * d[k] > 0.0) else 0.0
+        for i, u_val in enumerate(us):
+            seg = 0 if u_val <= xp[1] else (1 if u_val <= xp[2] else (2 if u_val <= xp[3] else 3))
+            t = (u_val - xp[seg]) / dx[seg]
+            t2, t3 = t * t, t * t * t
+            val = (
+                (2.0 * t3 - 3.0 * t2 + 1.0) * y[seg]
+                + (t3 - 2.0 * t2 + t) * dx[seg] * m[seg]
+                + (-2.0 * t3 + 3.0 * t2) * y[seg + 1]
+                + (t3 - t2) * dx[seg] * m[seg + 1]
+            )
+            out[i, c] = max(val, 0.02)
+    row = np.clip(np.round(out * 127.5), 0, 255).astype(np.uint8)
+    arr = np.broadcast_to(row[None, :, :], (16, 256, 3)).copy()
+    alpha = np.full((16, 256, 1), 255, dtype=np.uint8)
+    return Image.fromarray(np.concatenate([arr, alpha], axis=2), mode="RGBA")
+
+
+def _rasterize_hair_3d_tip_mask(w: int = 512, h: int = 512) -> tuple[np.ndarray, np.ndarray]:
+    """
+    基于原模型 SK_AlfDefault_C_Hair01 真实 3D 顶点高度 Z 精准栅格化至 UV 空间（杜绝反向 UV 误染头顶）：
+    返回 (uv_mask_2048, tip_weight_2048)，仅在底部发梢 (Z: 1.30m -> 1.185m) 平滑过渡至 1.0，头顶严格为 0.0。
+    """
+    npz = np.load(cfg.ORIG_SRC_DIR / "alf_data.npz")
+    pos = npz["mesh__SK_AlfDefault_C_Hair01__pos"]
+    pi = npz["mesh__SK_AlfDefault_C_Hair01__pi"].reshape(-1, 3)
+    uv = npz["mesh__SK_AlfDefault_C_Hair01__uv0"].reshape(-1, 3, 2)
+
+    m_im = Image.new("L", (2048, 2048), 0)
+    dr = ImageDraw.Draw(m_im)
+    for tri in uv:
+        dr.polygon([(float(u % 1.0) * 2048, (1.0 - float(v % 1.0)) * 2048) for u, v in tri], fill=255)
+    uv_mask_2048 = np.array(m_im) > 0
+
+    tri_z = pos[pi, 2].mean(axis=1)
+    t = np.clip((1.300 - tri_z) / (1.300 - 1.185), 0.0, 1.0)
+    tri_tip_w = t * t * (3.0 - 2.0 * t)
+
+    tip_im = Image.new("L", (w, h), 0)
+    dr_t = ImageDraw.Draw(tip_im)
+    for ti in np.argsort(tri_tip_w):
+        val = int(round(float(tri_tip_w[ti]) * 255.0))
+        if val <= 0:
+            continue
+        pts = [(float(u % 1.0) * w, (1.0 - float(v % 1.0)) * h) for u, v in uv[ti]]
+        dr_t.polygon(pts, fill=val)
+    tip_im = tip_im.filter(ImageFilter.GaussianBlur(radius=3.0)).resize((2048, 2048), Image.Resampling.BILINEAR)
+    return uv_mask_2048, np.array(tip_im, dtype=np.float64) / 255.0
+
+
+def _build_tiled_hair_lines(w: int = 2048, h: int = 2048, tile_u: float = 18.0) -> np.ndarray:
+    """基于原游 T_Line_01.png 构建沿 U 轴 18x 抗锯齿平铺发丝细线暗纹（值域 [0, 1]）。"""
+    p_line = cfg.ORIG_TEX_DIR / "T_Line_01.png"
+    if not p_line.is_file():
+        p_line = cfg.SRC_EXTRACTED_ROOT / "Common" / "Textures" / "Noise" / "T_Line_01.png"
+    assert p_line.is_file(), f"Missing T_Line_01.png: {p_line}"
+    im_line = Image.open(p_line).convert("L").filter(ImageFilter.GaussianBlur(radius=1.8))
+    prof = (np.array(im_line, dtype=np.float64) / 255.0).mean(axis=0)
+    xs = (np.arange(w, dtype=np.float64) / w * tile_u * len(prof)) % len(prof)
+    i0 = np.floor(xs).astype(np.int32)
+    i1 = (i0 + 1) % len(prof)
+    f = xs - i0
+    row = prof[i0] * (1.0 - f) + prof[i1] * f
+    return np.broadcast_to(np.clip(1.0 - row, 0.0, 1.0)[None, :], (h, w)).copy()
+
+
 def calibrate_hair_albedo(im_rgb: Image.Image, mode: str = "H2") -> Image.Image:
     """
     头发底色校准（严格基于只读源贴图非破坏性计算）：
-    - H2 (VLG + lightwarp_hair): S*0.76, V^0.86*1.01 -> RGB~(224,171,179) V=87.9%
-    - H1 (NekoShader PBR): 因 PBR 严格能量守恒且无 Half-Lambert 抬暗，S*0.72, V^0.68*1.02 -> RGB~(233,180,188) V=91.3%，
-      精准匹配 C1 白布 (V=91.1%) 与瓷白肤色 (V=93.0%) 且 p95=235.5 防白天强光图过曝。
+    - H2 (1.1.7 D2_C3 头发细节恢复 + 受光暖蜜桃/暗房解耦 + 3D 发梢微浓浆果樱红渐染):
+      1) 线性增益温和回拉至 [0.935, 0.868, 0.872]（搭配 lightwarp 中段对冲，改善暗房通透且强光不过曝）；
+      2) 叠加 AnisoMaskPS.R 零均值发缕条纹 (0.095) + LBMaskPS.R / AnisoMaskPS.A / PromMask.R 玫瑰深缝 AO（发缝红移防灰脏）；
+      3) 叠加 2048 原生法线横向微曲率沟壑 (0.38) 与 T_Line_01 18x 抗锯齿细发丝暗纹 (0.075)，闭环锚定 UV 岛均值；
+      4) 按真实 3D 顶点高度 Z 仅对底部发梢叠加柔和浆果玫瑰渐染 (0.90, 0.74, 0.78)，头顶发冠零改动；
+    - H1 (NekoShader PBR): 因 PBR 严格能量守恒且无 Half-Lambert 抬暗，S*0.72, V^0.68*1.02 -> RGB~(233,180,188) V=91.3%。
     """
-    rgb = np.array(im_rgb.convert("RGB"), dtype=np.float32) / 255.0
+    im_c = im_rgb.convert("RGB")
+    w, h = im_c.size
+    rgb = np.array(im_c, dtype=np.float64) / 255.0
+    if mode.upper() == "H2":
+        lin_orig = _srgb_to_linear(rgb)
+        uv_mask, tip_w = _rasterize_hair_3d_tip_mask(512, 512)
+        if (w, h) != (2048, 2048):
+            uv_mask = np.array(Image.fromarray((uv_mask.astype(np.uint8) * 255)).resize((w, h), Image.Resampling.NEAREST)) > 0
+            tip_w = np.array(Image.fromarray(np.clip(np.round(tip_w * 255.0), 0, 255).astype(np.uint8)).resize((w, h), Image.Resampling.BILINEAR), dtype=np.float64) / 255.0
+
+        gain = np.array([0.935, 0.868, 0.872], dtype=np.float64)
+        ref_lin_mean = (lin_orig * gain[None, None, :])[uv_mask].mean(axis=0)
+        lin_cal = lin_orig * gain[None, None, :]
+
+        aniso = np.array(
+            Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_AnisoMaskPS.png")
+            .convert("RGBA")
+            .resize((w, h), Image.Resampling.BILINEAR),
+            dtype=np.float64,
+        ) / 255.0
+        lb_r = np.array(
+            Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_LBMaskPS.png")
+            .convert("RGB")
+            .resize((w, h), Image.Resampling.BILINEAR),
+            dtype=np.float64,
+        )[:, :, 0] / 255.0
+        prom_r = np.array(
+            Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_PromMask.png")
+            .convert("RGB")
+            .resize((w, h), Image.Resampling.BILINEAR),
+            dtype=np.float64,
+        )[:, :, 0] / 255.0
+        orig_n_dx = np.array(
+            Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_N.png")
+            .convert("RGB")
+            .resize((w, h), Image.Resampling.BILINEAR),
+            dtype=np.float64,
+        ) / 255.0
+        line_dark = _build_tiled_hair_lines(w, h, tile_u=18.0)
+
+        # 1) AnisoMaskPS.R 零均值发缕条纹
+        stripe = aniso[:, :, 0] - float(aniso[:, :, 0][uv_mask].mean())
+        lin_cal = lin_cal * np.clip(1.0 + 0.095 * stripe, 1.0 - 0.095 * 0.85, 1.0 + 0.095 * 0.85)[:, :, None]
+
+        # 2) 玫瑰深缝 AO（LBMask.R + Aniso.A + Prom.R，暗缝红移绝不发灰）
+        lb_d = lb_r - float(lb_r[uv_mask].mean())
+        an_a = aniso[:, :, 3]
+        an_a_d = an_a - float(an_a[uv_mask].mean())
+        prom_d = prom_r - float(prom_r[uv_mask].mean())
+        ao_sig = 0.20 * lb_d + 0.38 * an_a_d + 0.26 * prom_d
+        pos_p = np.maximum(ao_sig, 0.0)
+        neg_p = np.minimum(ao_sig, 0.0)
+        mod_r = np.clip(1.0 + 0.55 * pos_p + 0.78 * neg_p, 0.72, 1.08)
+        mod_g = np.clip(1.0 + 0.65 * pos_p + 1.15 * neg_p, 0.66, 1.08)
+        mod_b = np.clip(1.0 + 0.62 * pos_p + 1.08 * neg_p, 0.68, 1.08)
+        lin_cal = lin_cal * np.stack([mod_r, mod_g, mod_b], axis=2)
+
+        # 3) 2048 原生法线横截面曲率沟壑
+        nx = orig_n_dx[:, :, 0] * 2.0 - 1.0
+        curv = np.zeros_like(nx)
+        curv[:, 1:-1] = (nx[:, 2:] - nx[:, :-2]) * 0.5
+        curv_c = np.clip(curv, -0.35, 0.35)
+        c_pos = np.maximum(curv_c, 0.0) * 0.38
+        c_neg = np.minimum(curv_c, 0.0) * 0.38
+        lin_cal = lin_cal * np.stack([
+            1.0 + 0.60 * c_pos + 0.78 * c_neg,
+            1.0 + 0.60 * c_pos + 1.12 * c_neg,
+            1.0 + 0.60 * c_pos + 1.04 * c_neg,
+        ], axis=2)
+
+        # 4) 原游 T_Line_01 抗锯齿细发丝暗线 (0.075)
+        line_tint = np.array([0.48, 0.28, 0.32], dtype=np.float64)[None, None, :]
+        w_line = 0.075 * line_dark * np.clip(0.35 + 0.65 * an_a, 0.30, 1.0)
+        lin_cal = lin_cal * (1.0 - w_line[:, :, None]) + (lin_cal * line_tint) * w_line[:, :, None]
+
+        # 5) 闭环均值锚定（在加发梢渐染前严格锁定基调）
+        cur_mean = lin_cal[uv_mask].mean(axis=0)
+        rebal = np.clip(ref_lin_mean / np.maximum(cur_mean, 1e-6), 0.85, 1.18)
+        lin_cal = lin_cal * rebal[None, None, :]
+
+        # 6) 3D 真实底部发梢微浓浆果樱红渐染（头顶零改动）
+        tip_tint = np.array([0.90, 0.74, 0.78], dtype=np.float64)[None, None, :]
+        lin_cal = lin_cal * (1.0 + tip_w[:, :, None] * (tip_tint - 1.0))
+
+        out = _linear_to_srgb(np.clip(lin_cal, 0.0, 1.0))
+        return Image.fromarray(np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8), mode="RGB")
+    rgb = rgb.astype(np.float32)
     hsv = _rgb_to_hsv_np(rgb)
-    if mode.upper() == "H1":
-        hsv[..., 1] = np.clip(hsv[..., 1] * 0.72, 0.0, 1.0)
-        hsv[..., 2] = np.clip(np.power(np.clip(hsv[..., 2], 0.0, 1.0), 0.68) * 1.02, 0.0, 0.97)
-        cap = 0.975
-    else:
-        hsv[..., 1] = np.clip(hsv[..., 1] * 0.76, 0.0, 1.0)
-        hsv[..., 2] = np.clip(np.power(np.clip(hsv[..., 2], 0.0, 1.0), 0.86) * 1.01, 0.0, 0.98)
-        cap = 0.985
+    hsv[..., 1] = np.clip(hsv[..., 1] * 0.72, 0.0, 1.0)
+    hsv[..., 2] = np.clip(np.power(np.clip(hsv[..., 2], 0.0, 1.0), 0.68) * 1.02, 0.0, 0.97)
     out = _hsv_to_rgb_np(hsv)
-    out[..., 0] = np.clip(out[..., 0] * 0.995, 0.0, cap)
-    out[..., 1] = np.clip(out[..., 1] * 1.005, 0.0, cap)
-    out[..., 2] = np.clip(out[..., 2] * 1.018, 0.0, cap)
+    out[..., 0] = np.clip(out[..., 0] * 0.995, 0.0, 0.975)
+    out[..., 1] = np.clip(out[..., 1] * 1.005, 0.0, 0.975)
+    out[..., 2] = np.clip(out[..., 2] * 1.018, 0.0, 0.975)
     return Image.fromarray(np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8), mode="RGB")
 
 
@@ -266,81 +439,113 @@ def build_hair_mrao_h1() -> tuple[Image.Image, dict]:
     return im, stat
 
 
-def build_hair_normal_dx_h2(strength: float = 0.55) -> tuple[Image.Image, dict]:
+def build_hair_normal_dx_h2(strength: float = 1.05) -> tuple[Image.Image, dict]:
     """
-    H2 发丝法线贴图：先对 .blend OpenGL (+Y) -> UE DirectX (-Y) 执行严格 MAE==0.0 硬断言，
-    再将切线 XY 偏移柔和缩放至 0.55 强度并单位化，配合 VLG Phong 还原细腻顺滑发丝光泽而不显糙。
+    H2 (1.1.7 D2_C3) 发丝法线与丝绸高光遮罩：
+    1) 对 .blend OpenGL (+Y) -> UE DirectX (-Y) 执行 MAE==0.0 硬断言后，恢复至 1.05x 立体发丝雕刻强度；
+    2) Alpha 通道改由 AnisoMaskPS.R/A + PromMask.R + T_Line_01 合成发丝级 Phong Mask ([0.20..1.00])，
+       让高光精准聚焦于发丝亮脊而非整片泛白。
     """
     im_dx, st = convert_opengl_normal_to_dx_with_assert("T_AlfDefault_Hair01_A_N.png")
-    arr = np.array(im_dx.convert("RGB"), dtype=np.float32) / 255.0
+    arr = np.array(im_dx.convert("RGB"), dtype=np.float64) / 255.0
+    h, w = arr.shape[:2]
     nx = (arr[:, :, 0] * 2.0 - 1.0) * strength
     ny = (arr[:, :, 1] * 2.0 - 1.0) * strength
     nz = np.maximum(arr[:, :, 2] * 2.0 - 1.0, 0.05)
     inv_len = 1.0 / np.sqrt(nx * nx + ny * ny + nz * nz)
-    nx, ny, nz = nx * inv_len, ny * inv_len, nz * inv_len
-    rgb_u8 = np.clip(np.round(np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, nz * 0.5 + 0.5], axis=2) * 255.0), 0, 255).astype(np.uint8)
-    # Alpha 通道作为 VLG 默认 Phong Mask：平顺高亮面 ~0.88，发丝深缝微收 ~0.68
-    a_mask = np.clip(0.68 + 0.22 * np.clip(nz, 0.0, 1.0), 0.65, 0.92)
-    a_u8 = np.clip(np.round(a_mask * 255.0), 0, 255).astype(np.uint8)
+    nx_u, ny_u, nz_u = nx * inv_len, ny * inv_len, nz * inv_len
+    rgb_u8 = np.clip(np.round(np.stack([nx_u * 0.5 + 0.5, ny_u * 0.5 + 0.5, nz_u * 0.5 + 0.5], axis=2) * 255.0), 0, 255).astype(np.uint8)
+
+    aniso = np.array(
+        Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_AnisoMaskPS.png")
+        .convert("RGBA")
+        .resize((w, h), Image.Resampling.BILINEAR),
+        dtype=np.float64,
+    ) / 255.0
+    prom_r = np.array(
+        Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hair01_A_PromMask.png")
+        .convert("RGB")
+        .resize((w, h), Image.Resampling.BILINEAR),
+        dtype=np.float64,
+    )[:, :, 0] / 255.0
+    line_dark = _build_tiled_hair_lines(w, h, tile_u=18.0)
+
+    pm_raw = 0.45 * aniso[:, :, 0] + 0.25 * aniso[:, :, 3] + 0.30 * prom_r
+    pm_val = np.clip(0.20 + 0.80 * np.clip(pm_raw, 0.0, 1.0), 0.20, 1.00) * (0.75 + 0.25 * np.clip(nz, 0.0, 1.0))
+    pm_val = pm_val * (1.0 - 0.28 * line_dark)
+    a_u8 = np.clip(np.round(pm_val * 255.0), 0, 255).astype(np.uint8)
     st["vlg_hair_normal_strength"] = strength
     return Image.fromarray(np.dstack([rgb_u8, a_u8]), mode="RGBA"), st
 
 
 def build_lightwarp_hair_h2() -> Image.Image:
     """
-    H2 专属头发柔和清亮 1D Lightwarp (256x16 无 Mipmap RGBA8888)：
-    替代整体压暗灰平的 lightwarp_anime.vtf (背光39~中段50)，将背光至受光面平滑抬升至
-    (84,77,81) -> (142,142,143)（Source 1 x2.0 后对应 0.66x 微樱影 -> 1.11x 清亮不炸白）。
+    H2 1.1.7 D2_C3（受光微暖蜜桃空气感 + 底图/Lightwarp 解耦防过曝兼顾暗房通透）专属 LINEAR 1D Lightwarp (256x16 无 Mipmap RGBA8888)：
+    采用 5 控制点平滑 PCHIP 曲线按 Source 1 硬件规范 LINEAR 2.0x 编码 (u8 = round(mul * 127.5))：
+    - 阴影 u=0.00/0.25: [0.295, 0.230, 0.250] -> [0.335, 0.260, 0.280]（沉稳洁净玫瑰暗影）；
+    - 交界 u=0.50: [0.700, 0.525, 0.575]（温润樱粉过渡，对冲底图提透）；
+    - 受光 u=0.65: [0.935, 0.855, 0.868]；顶光 u=1.00: [1.190, 1.135, 1.072]（补全受光冠部空气通透感与暖蜜桃色相流，强光仍远离 Bloom）。
     """
-    u = np.linspace(0.0, 1.0, 256, dtype=np.float32)
-    anchors = np.array([
-        [0.00,  84.0,  77.0,  81.0],
-        [0.25,  94.0,  88.0,  92.0],
-        [0.50, 110.0, 107.0, 110.0],
-        [0.72, 126.0, 125.0, 126.0],
-        [0.88, 136.0, 136.0, 137.0],
-        [1.00, 142.0, 142.0, 143.0],
-    ], dtype=np.float32)
-    rgb = np.stack([np.interp(u, anchors[:, 0], anchors[:, c]) for c in (1, 2, 3)], axis=1)
-    row = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
-    arr = np.broadcast_to(row[None, :, :], (16, 256, 3)).copy()
-    alpha = np.full((16, 256, 1), 255, dtype=np.uint8)
-    return Image.fromarray(np.concatenate([arr, alpha], axis=2), mode="RGBA")
+    return _build_pchip_lightwarp_5pt([
+        [0.295, 0.230, 0.250],
+        [0.335, 0.260, 0.280],
+        [0.700, 0.525, 0.575],
+        [0.935, 0.855, 0.868],
+        [1.190, 1.135, 1.072],
+    ])
 
 
-def calibrate_cloth_albedo_c1(im_rgba: Image.Image, mra_rgb: Image.Image, is_body_b: bool = False) -> Image.Image:
+def calibrate_cloth_albedo_c1(
+    im_rgba: Image.Image, mra_rgb: Image.Image, is_body_b: bool = False, is_hat: bool = False
+) -> Image.Image:
     """
-    C1 服装/金属/头饰底色分区校准（保留原 Alpha 通道零改动）：
-    - 暗布（黑袖/黑裙/发箍）：温和提亮并微拉冷灰紫平衡 (H≈321°)，告别暖暗褐塌黑；
-    - 白布/白丝：温和提净至 V≈91%（严控 <=0.96 防白天强光图过曝）；
-    - 真金属件（怀表/猫爪环/金线）：温和提亮还原清亮浅香槟金。
+    1.1.2 方案 A 服装/金属/白丝/头饰底色分区精准校准（源自纯拆包 5 大官方环境 + DXBC 汇编求解，保留原 Alpha 零改动）：
+    - 暗黑裙/袖：精确补偿 UE5 Fuzz=0.8 (2.25x 间接光) + LocalExposure 0.80 暗部抬升 -> #4E3E44；
+    - 深棕皮带/靴：精准校准至 #533F44；
+    - 白围裙/白蕾丝/通透白丝：温和校准并严格限幅 <= 232/255 (0.910) 防强光图过曝，白丝注入微暖透肉调 #E8D7D5；
+    - 红领结/丝带：精准提亮还原原游正红层次 #C45157；
+    - 真金属件（怀表/猫爪环/金线）：还原清亮香槟金 #E8D3BB。
     """
     arr = np.array(im_rgba.convert("RGBA"), dtype=np.float32)
     rgb = arr[:, :, :3] / 255.0
     alpha = arr[:, :, 3:4]
-    mra = np.array(mra_rgb.convert("RGB").resize((arr.shape[1], arr.shape[0]), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
+    mra = np.array(
+        mra_rgb.convert("RGB").resize((arr.shape[1], arr.shape[0]), Image.Resampling.BILINEAR),
+        dtype=np.float32,
+    ) / 255.0
     metal = mra[:, :, 0]  # UE native R = Metallic
 
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-    sat = rgb.max(axis=2) - rgb.min(axis=2)
-
-    w_metal = _smoothstep(0.45, 0.65, metal)
-    w_dark = _smoothstep(0.42, 0.22, lum) * _smoothstep(0.22, 0.10, sat) * (1.0 - w_metal)
-    w_white = _smoothstep(0.55, 0.72, lum) * _smoothstep(0.20, 0.08, sat) * (1.0 - w_metal)
-    w_color = _smoothstep(0.18, 0.28, sat) * (1.0 - w_metal)
-
+    cap = 232.0 / 255.0
     out = rgb.copy()
-    dark_mul = np.array([0.96, 1.00, 1.08], dtype=np.float32) * (1.16 if not is_body_b else 1.14)
-    out = out * (1.0 - w_dark[:, :, None]) + np.clip(rgb * dark_mul[None, None, :], 0.0, 0.95) * w_dark[:, :, None]
 
-    white_gain = 1.12 if not is_body_b else 1.07
-    white_mul = np.array([0.995, 1.002, 1.015], dtype=np.float32) * white_gain
-    out = out * (1.0 - w_white[:, :, None]) + np.clip(rgb * white_mul[None, None, :], 0.0, 0.96) * w_white[:, :, None]
-
-    out = out * (1.0 - w_color[:, :, None]) + np.clip(rgb * 1.04, 0.0, 0.96) * w_color[:, :, None]
-
-    metal_mul = np.array([1.09, 1.11, 1.12], dtype=np.float32)
-    out = out * (1.0 - w_metal[:, :, None]) + np.clip(rgb * metal_mul[None, None, :], 0.0, 0.96) * w_metal[:, :, None]
+    if is_body_b:
+        w_metal = _smoothstep(0.45, 0.65, metal)
+        w_dark = _smoothstep(0.42, 0.22, lum) * (1.0 - w_metal)
+        w_white = _smoothstep(0.55, 0.72, lum) * (1.0 - w_metal)
+        g_dark = np.array([1.488, 1.481, 1.552], dtype=np.float32)
+        g_white = np.array([1.083, 1.072, 1.029], dtype=np.float32)
+        g_metal = np.array([1.058, 1.148, 1.230], dtype=np.float32)
+        out = out * (1.0 - w_dark[:, :, None]) + np.clip(rgb * g_dark[None, None, :], 0.0, cap) * w_dark[:, :, None]
+        out = out * (1.0 - w_white[:, :, None]) + np.clip(rgb * g_white[None, None, :], 0.0, cap) * w_white[:, :, None]
+        out = out * (1.0 - w_metal[:, :, None]) + np.clip(rgb * g_metal[None, None, :], 0.0, cap) * w_metal[:, :, None]
+    elif is_hat:
+        w_dark = _smoothstep(0.42, 0.22, lum)
+        w_white = _smoothstep(0.55, 0.72, lum)
+        g_dark = np.array([1.320, 1.304, 1.360], dtype=np.float32)
+        g_white = np.array([1.135, 1.126, 1.102], dtype=np.float32)
+        out = out * (1.0 - w_dark[:, :, None]) + np.clip(rgb * g_dark[None, None, :], 0.0, cap) * w_dark[:, :, None]
+        out = out * (1.0 - w_white[:, :, None]) + np.clip(rgb * g_white[None, None, :], 0.0, cap) * w_white[:, :, None]
+    else:
+        w_red = _smoothstep(0.18, 0.30, rgb[:, :, 0] - rgb[:, :, 1]) * _smoothstep(0.12, 0.22, rgb[:, :, 0] - rgb[:, :, 2])
+        w_dark = _smoothstep(0.42, 0.22, lum) * (1.0 - w_red)
+        w_white = _smoothstep(0.55, 0.72, lum) * (1.0 - w_red)
+        g_dark = np.array([1.320, 1.304, 1.360], dtype=np.float32)
+        g_white = np.array([1.164, 1.148, 1.110], dtype=np.float32)
+        g_red = np.array([1.351, 1.334, 1.340], dtype=np.float32)
+        out = out * (1.0 - w_dark[:, :, None]) + np.clip(rgb * g_dark[None, None, :], 0.0, cap) * w_dark[:, :, None]
+        out = out * (1.0 - w_white[:, :, None]) + np.clip(rgb * g_white[None, None, :], 0.0, cap) * w_white[:, :, None]
+        out = out * (1.0 - w_red[:, :, None]) + np.clip(rgb * g_red[None, None, :], 0.0, cap) * w_red[:, :, None]
 
     out_u8 = np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8)
     a_u8 = np.clip(np.round(alpha), 0, 255).astype(np.uint8)
@@ -349,23 +554,23 @@ def calibrate_cloth_albedo_c1(im_rgba: Image.Image, mra_rgb: Image.Image, is_bod
 
 def calibrate_mrao_c1(arr_mrao_u8: np.ndarray) -> np.ndarray:
     """
-    C1 MRAO 物理通道净化（在源通道 R<->B 断言通过后执行）：
-    1. Metallic(R): <=0.36 布料虚假低金属度平滑归 0；>=0.50 真金属压缩至 [0.50, 0.76] 留 24% 香槟金漫反射防弱 cubemap 变黑铁；
-    2. Roughness(G): 真金属保留抛光光泽，布料上限温和收至 0.88 防干涩发灰；
-    3. AO(B): 温和映射 0.55 + 0.45*AO，保留袖口压花与裙褶立体感但不发脏。
+    1.1.2 方案 A MRAO 物理通道净化（在源通道 R<->B 断言通过后执行）：
+    1. Metallic(R): <=0.36 布料虚假低金属度平滑归 0；>=0.50 真金属压缩至 [0.48, 0.72] 留足香槟金漫反射防弱 cubemap 变黑铁；
+    2. Roughness(G): 真金属 [0.14, 0.42] 保留抛光光泽，布料 [0.32, 0.85] 防干涩发灰；
+    3. AO(B): 复刻原游 cb0[419].x=0.5 柔和映射 0.65 + 0.35*AO，保留袖口压花与裙褶立体感但不发脏。
     """
     f = arr_mrao_u8.astype(np.float32) / 255.0
     m_in, r_in, ao_in = f[:, :, 0], f[:, :, 1], f[:, :, 2]
 
     w_real = _smoothstep(0.36, 0.50, m_in)
-    m_real = 0.50 + (np.clip(m_in, 0.50, 1.0) - 0.50) * (0.26 / 0.50)
+    m_real = 0.48 + (np.clip(m_in, 0.50, 1.0) - 0.50) * (0.24 / 0.50)
     m_out = w_real * m_real
 
-    r_cloth = np.clip(r_in * 0.94, 0.28, 0.88)
-    r_metal = np.clip(r_in * 0.95, 0.12, 0.55)
+    r_cloth = np.clip(r_in * 0.90, 0.32, 0.85)
+    r_metal = np.clip(r_in * 0.90, 0.14, 0.42)
     r_out = r_cloth * (1.0 - w_real) + r_metal * w_real
 
-    ao_out = np.clip(0.55 + 0.45 * ao_in, 0.55, 1.0)
+    ao_out = np.clip(0.65 + 0.35 * ao_in, 0.65, 1.0)
     out = np.stack([m_out, r_out, ao_out], axis=2)
     return np.clip(np.round(out * 255.0), 0, 255).astype(np.uint8)
 
@@ -566,26 +771,26 @@ def build_duct_flow_glow_and_map() -> tuple[Image.Image, Image.Image]:
     return flow_glow_im, flow_map_im
 
 
-SKIN_TONE_A_TARGET_RGB = (240.0, 201.0, 194.0)
+PORCELAIN_PEACH_TARGET_RGB = (229.0, 201.0, 194.5)
 
 
-def _calibrate_skin_to_target_rgb(
+def calibrate_skin_porcelain_peach(
     rgb_u8: np.ndarray,
-    target_rgb: tuple[float, float, float] = SKIN_TONE_A_TARGET_RGB,
+    target_rgb: tuple[float, float, float] = PORCELAIN_PEACH_TARGET_RGB,
     lum_lo: float = 0.42,
     lum_hi: float = 0.66,
 ) -> np.ndarray:
     """
-    折中 2 樱桃粉肉肌校准（专配樱粉发色、去黄提粉润）：
+    1.1.5 方案 1 清透瓷白粉桃肌校准（专配 1.1.4 樱粉发，清透白净无黄味、告别偏暗灰脸）：
     仅平滑作用于肤色亮区，100% 保护深色眉睫/眼线/唇线与原始腮红明暗层次，
-    通过通道柔和幂曲线 + 闭环混合输出增益校准，使脸/身亮肤色区均值精确收敛至 target_rgb（H≈9.1°, G-B=7 零黄味）。
+    通过 float64 通道柔和幂曲线 + 4 轮闭环输出增益校准，使脸/身亮肤色区精确收敛至 target_rgb (#E5C9C3, H≈10.4°)。
     """
-    rgb = rgb_u8.astype(np.float32) / 255.0
+    rgb = rgb_u8.astype(np.float64) / 255.0
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
     w_skin = _smoothstep(lum_lo, lum_hi, lum)
     pure_mask = (lum > 0.68) & (rgb_u8[:, :, 0] > rgb_u8[:, :, 2] + 8)
     src_mean = rgb[pure_mask].mean(axis=0)
-    tgt_mean = np.array(target_rgb, dtype=np.float32) / 255.0
+    tgt_mean = np.array(target_rgb, dtype=np.float64) / 255.0
 
     gammas = np.clip(
         np.log(np.clip(tgt_mean, 0.05, 0.98)) / np.log(np.clip(src_mean, 0.05, 0.98)),
@@ -594,9 +799,9 @@ def _calibrate_skin_to_target_rgb(
     )
     cal = np.power(np.clip(rgb, 1e-4, 1.0), gammas[None, None, :])
     out = rgb * (1.0 - w_skin[:, :, None]) + cal * w_skin[:, :, None]
-    for _ in range(3):
+    for _ in range(4):
         out_mean = out[pure_mask].mean(axis=0)
-        gain = np.clip(tgt_mean / np.maximum(out_mean, 1e-4), 0.85, 1.22)
+        gain = np.clip(tgt_mean / np.maximum(out_mean, 1e-4), 0.80, 1.30)
         cal = np.clip(cal * gain[None, None, :], 0.0, 0.985)
         out = rgb * (1.0 - w_skin[:, :, None]) + cal * w_skin[:, :, None]
 
@@ -605,12 +810,12 @@ def _calibrate_skin_to_target_rgb(
 
 def calibrate_face_albedo(im_rgb: Image.Image) -> Image.Image:
     """
-    脸部肤色折中 2 樱桃粉肉校准（仅平滑作用于肤色亮区，100% 保护深色眉睫/眼线/唇线）：
-    精确对齐白里透粉的樱桃肉色 RGB≈(240,201,194)（H=9.1°, S=19.2%，在粉发对比下 0 黄味且告别冷白）。
+    1.1.5 方案 1 脸部清透瓷白粉桃肌校准（仅平滑作用于肤色亮区，100% 保护深色眉睫/眼线/唇线）：
+    精确收敛至 PORCELAIN_PEACH_TARGET_RGB = (229.0, 201.0, 194.5)（#E5C9C3, H=10.4° 零黄味）。
     """
-    u8 = _calibrate_skin_to_target_rgb(
+    u8 = calibrate_skin_porcelain_peach(
         np.array(im_rgb.convert("RGB"), dtype=np.uint8),
-        target_rgb=SKIN_TONE_A_TARGET_RGB,
+        target_rgb=PORCELAIN_PEACH_TARGET_RGB,
         lum_lo=0.42,
         lum_hi=0.66,
     )
@@ -619,36 +824,36 @@ def calibrate_face_albedo(im_rgb: Image.Image) -> Image.Image:
 
 def build_lightwarp_skin() -> Image.Image:
     """
-    专属去黄粉润皮肤/脸/眼 1D Lightwarp (256x16 无 Mipmap RGBA8888)：
-    暗部严格保持 G<=B 的清透柔粉血色 SSS (106,94,95) 彻底杜绝阴影发黄，亮面中性柔亮 (133,132,132)
-    （Source 1 x2.0 约 1.04x），保证游戏内暗房白里透粉、亮图不漂白且眼白纯净。
+    1.1.5 方案 1 二次元高护脸暖粉 LINEAR 1D Lightwarp (256x16 无 Mipmap RGBA8888)：
+    采用 5 控制点平滑 PCHIP 曲线按 Source 1 硬件规范 LINEAR 2.0x 编码 (u8 = round(mul * 127.5))：
+    - 阴影 u=0.00/0.25: [0.64, 0.53, 0.53] -> [0.70, 0.60, 0.60] (彻底消除刘海下黑脸与死灰，带清透柔粉血色)；
+    - 交界 u=0.50: [0.91, 0.86, 0.85] (柔粉暖桃平滑过渡)；
+    - 受光 u=0.65: [1.13, 1.13, 1.13]；顶光 u=1.00: [1.22, 1.22, 1.22] (恰当抵消 NekoTonemap 6 压缩，防过曝零泛青)。
     """
-    u = np.linspace(0.0, 1.0, 256, dtype=np.float32)
-    anchors = np.array([
-        [0.00, 106.0,  94.0,  95.0],
-        [0.35, 114.0, 105.0, 106.0],
-        [0.58, 123.0, 118.0, 119.0],
-        [0.80, 130.0, 129.0, 129.0],
-        [1.00, 133.0, 132.0, 132.0],
-    ], dtype=np.float32)
-    rgb = np.stack([np.interp(u, anchors[:, 0], anchors[:, c]) for c in (1, 2, 3)], axis=1)
-    row = np.clip(np.round(rgb), 0, 255).astype(np.uint8)
-    arr = np.broadcast_to(row[None, :, :], (16, 256, 3)).copy()
-    alpha = np.full((16, 256, 1), 255, dtype=np.uint8)
-    return Image.fromarray(np.concatenate([arr, alpha], axis=2), mode="RGBA")
+    return _build_pchip_lightwarp_5pt([
+        [0.64, 0.53, 0.53],
+        [0.70, 0.60, 0.60],
+        [0.91, 0.86, 0.85],
+        [1.13, 1.13, 1.13],
+        [1.22, 1.22, 1.22],
+    ])
 
 
 def build_skin_with_ao(uv_tris: list[np.ndarray]) -> Image.Image:
-    """Skin01_A_D (1K) 轻混 10% AO + 与 face_d 折中 2 精准头身对齐 RGB≈(240,201,194) + 40 轮 UV 扩边。"""
+    """
+    1.1.5 方案 1 身体清透瓷白粉桃肌校准 + 轻混 8% AO + 40 轮 UV 扩边：
+    基于只读源 Skin01_A_D 轻混 8% Skin01_A_MRA B 通道 AO (0.92 + 0.08 * ao) 保留锁骨与背沟立体感，
+    随后经同一 calibrate_skin_porcelain_peach 闭环收敛至 (229.0, 201.0, 194.5)，头身亮肤区 ΔE2000 <= 1.05 无缝衔接。
+    """
     im_d = Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Skin01_A_D.png").convert("RGB")
     im_mra = Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Skin01_A_MRA.png").convert("RGB").resize(im_d.size, Image.Resampling.LANCZOS)
-    rgb = np.array(im_d, dtype=np.float32) / 255.0
-    ao = np.array(im_mra, dtype=np.float32)[:, :, 2:3] / 255.0  # UE native MRA: B = AO
+    arr = np.array(im_d, dtype=np.float64)
+    ao = np.array(im_mra, dtype=np.float64)[:, :, 2:3] / 255.0  # UE native MRA: B = AO
     assert float(ao.mean()) > 0.70, f"Unexpected Skin AO mean: {float(ao.mean()):.3f}"
-    rgb_ao_u8 = np.clip(np.round((rgb * (0.90 + 0.10 * ao)) * 255.0), 0, 255).astype(np.uint8)
-    u8 = _calibrate_skin_to_target_rgb(
-        rgb_ao_u8,
-        target_rgb=SKIN_TONE_A_TARGET_RGB,
+    s_ao_u8 = np.clip(np.round(arr * (0.92 + 0.08 * ao)), 0, 255).astype(np.uint8)
+    u8 = calibrate_skin_porcelain_peach(
+        s_ao_u8,
+        target_rgb=PORCELAIN_PEACH_TARGET_RGB,
         lum_lo=0.40,
         lum_hi=0.65,
     )
@@ -900,11 +1105,12 @@ def build_3p_materials(game_dir: Path, mat_root: str = cfg.MAT_ROOT_3P) -> dict:
     im_bb = bleed_transparent_rgb(im_bb_cal, iters=12)
     vtf_stats["body_b_d"] = write_vtf_72_rgba8888(im_bb, mat_dir / "body_b_d.vtf", keep_alpha=True)
 
-    # hat (1K, C1 黑白蕾丝校准 + 12轮透明区 RGB 扩边)
+    # hat (1K, 1.1.2 方案 A 黑白蕾丝校准 + 12轮透明区 RGB 扩边)
     im_hat_cal = calibrate_cloth_albedo_c1(
         Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hat01_A_D.png"),
         Image.open(cfg.ORIG_TEX_DIR / "T_AlfDefault_Hat01_A_MRA.png"),
         is_body_b=False,
+        is_hat=True,
     )
     im_hat = bleed_transparent_rgb(im_hat_cal, iters=12)
     vtf_stats["hat_d"] = write_vtf_72_rgba8888(im_hat, mat_dir / "hat_d.vtf", keep_alpha=True)
@@ -947,9 +1153,9 @@ def build_3p_materials(game_dir: Path, mat_root: str = cfg.MAT_ROOT_3P) -> dict:
         norm_stats[out_stem] = st
         vtf_stats[out_stem] = write_vtf_72_rgba8888(im_n, mat_dir / f"{out_stem}.vtf", keep_alpha=False, normal_flag=True)
 
-    # 发丝法线贴图（H0 初版无发丝法线; H1 PBR 下 0.75 立体丝绸强度; H2 VLG 下 0.55 柔和强度 + Alpha 光泽遮罩）
+    # 发丝法线贴图（H0 初版无发丝法线; H1 PBR 下 0.75 立体丝绸强度; H2 1.1.7 D2_C3 下 1.05 立体发丝法线 + 发丝级 Alpha Phong 遮罩）
     if hair_mode != "H0":
-        hair_n_str = 0.75 if hair_mode == "H1" else 0.55
+        hair_n_str = 0.75 if hair_mode == "H1" else 1.05
         im_hair_n, st_hair_n = build_hair_normal_dx_h2(strength=hair_n_str)
         norm_stats["hair_n"] = st_hair_n
         vtf_stats["hair_n"] = write_vtf_72_rgba8888(
@@ -967,8 +1173,8 @@ def build_3p_materials(game_dir: Path, mat_root: str = cfg.MAT_ROOT_3P) -> dict:
     vmts: dict[str, str] = {
         # VLG (脸 / 眼 / 皮肤 / 头发 / 眼睑影 / 猫尾管芯 / 玻璃)
         "face": vmt_vlg(
-            f"{r}/face_d", lw_skin, nocull=0, phongboost=0.04, phongexponent=5,
-            rimlightboost=0.10, emissive_strength=em_skin,
+            f"{r}/face_d", lw_skin, nocull=0, phongboost=0.04, phongexponent=6,
+            phongtint="[1.00 0.92 0.88]", rimlightboost=0.10, emissive_strength=em_skin,
         ),
         "eye": vmt_vlg(
             f"{r}/eye_d", lw_skin, nocull=0, phongboost=0.10, phongexponent=10,
@@ -981,7 +1187,7 @@ def build_3p_materials(game_dir: Path, mat_root: str = cfg.MAT_ROOT_3P) -> dict:
         ),
         "skin": vmt_vlg(
             f"{r}/skin_d", lw_skin, nocull=0, phongboost=0.05, phongexponent=6,
-            rimlightboost=0.12, emissive_strength=em_skin,
+            phongtint="[1.00 0.92 0.88]", rimlightboost=0.12, emissive_strength=em_skin,
         ),
         "hair": (
             vmt_vlg(
@@ -997,8 +1203,8 @@ def build_3p_materials(game_dir: Path, mat_root: str = cfg.MAT_ROOT_3P) -> dict:
                 if hair_mode == "H1"
                 else vmt_vlg(
                     f"{r}/hair_d", lw_hair, nocull=1, bumpmap=f"{r}/hair_n",
-                    phongboost=0.36, phongexponent=14, phongfresnel="[0.25 0.65 1.0]",
-                    phongtint="[1.00 0.92 0.94]", rimlightboost=0.24, emissive_strength=0.045,
+                    phongboost=0.22, phongexponent=24, phongfresnel="[0.18 0.50 1.0]",
+                    phongtint="[1.00 0.82 0.72]", rimlightboost=0.09, emissive_strength=0.022,
                 )
             )
         ),
